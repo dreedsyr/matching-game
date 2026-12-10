@@ -2,9 +2,9 @@
 
 **A playable introduction to the generalized matching law**, written for BCBAs®, graduate students in behavior analysis, and the supervisors and instructors who train them.
 
-**▶ Play it here:** https://dreedsyr.github.io/matching-game/ *(live once GitHub Pages is enabled)*
+**▶ Play it here:** https://dreedsyr.github.io/matching-game/ 
 
-[![DOI](https://zenodo.org/badge/DOI/PLACEHOLDER.svg)](https://doi.org/PLACEHOLDER) *(badge activates after the first Zenodo-archived release)*
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25060129.svg)](https://doi.org/10.5281/zenodo.25060129)
 
 ## What this is
 
@@ -24,7 +24,7 @@ A static PDF walkthrough ([`static-fallback.pdf`](static-fallback.pdf)) accompan
 
 A written summary (the version of record) is under review at *Behavior Analysis in Practice*; citation details will appear here when available. Until then, cite the archived software release:
 
-> Reed, D. D. (2026). *The Matching Game: A playable introduction to the generalized matching law* (Version 0.9.0) [Interactive tutorial]. Zenodo. https://doi.org/PLACEHOLDER
+> Reed, D. D. (2026). *The Matching Game: A playable introduction to the generalized matching law* (Version 0.9.0) [Interactive tutorial]. Zenodo. https://doi.org/10.5281/zenodo.25060130
 
 GitHub's "Cite this repository" button (powered by `CITATION.cff`) always reflects the current release.
 
