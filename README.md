@@ -18,7 +18,7 @@ An interactive tutorial prepared for the *Behavior Analysis in Practice* special
 
 ## Offline / static version
 
-A static PDF walkthrough (`static-fallback.pdf`) accompanies the interactive for archival purposes and for readers who cannot run it. *(Pending — added before v1.0.0.)* The single `index.html` file also runs locally: download it and open it in a browser.
+A static PDF walkthrough ([`static-fallback.pdf`](static-fallback.pdf)) accompanies the interactive for archival purposes and for readers who cannot run it: all 25 pages captured in the unlocked review state with interactions pre-executed. The single `index.html` file also runs locally: download it and open it in a browser.
 
 ## How to cite
 
