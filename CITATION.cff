@@ -6,7 +6,7 @@ authors:
   - family-names: "Reed"
     given-names: "Derek D."
     affiliation: "Institutes for Behavior Resources, Inc."
-    # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"  # TODO: uncomment and fill before first release
+    orcid: "https://orcid.org/0000-0002-5854-3425"
 version: 0.9.0
 date-released: 2026-12-10
 license: CC-BY-NC-ND-4.0
