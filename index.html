@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Matching Game—a playable introduction to the generalized matching law</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:      #ffffff;
+    --surface:   #ffffff;
+    --ink:       #121212;
+    --ink-2:     #444442;
+    --muted:     #8a8a86;
+    --grid:      #e5e5e2;
+    --axis:      #cfcfca;
+    --border:    rgba(0,0,0,0.14);
+    --s1:        #3468a5;  /* Behavior 2: appropriate bids (blue) */
+    --s2:        #c1512f;  /* Behavior 1: skin-picking (terracotta) */
+    --s1-soft:   #dbe6f2;
+    --s2-soft:   #f5e0d7;
+    --good:      #2e7d32;
+    --good-text: #1b5e20;
+    --accent-bg: #f7f6f3;
+    --serif: georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --sans: -apple-system, 'Helvetica Neue', helvetica, arial, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:      #121212;
+    --surface:   #1a1a1a;
+    --ink:       #eceae6;
+    --ink-2:     #c7c5bf;
+    --muted:     #94928c;
+    --grid:      #2c2c2c;
+    --axis:      #3d3d3b;
+    --border:    rgba(255,255,255,0.14);
+    --s1:        #6fa3d7;
+    --s2:        #dd8963;
+    --s1-soft:   #1e3a56;
+    --s2-soft:   #46251a;
+    --good:      #4caf50;
+    --good-text: #66bb6a;
+    --accent-bg: #1e2731;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #121212; --surface: #1a1a1a; --ink: #eceae6; --ink-2: #c7c5bf;
+      --muted: #94928c; --grid: #2c2c2c; --axis: #3d3d3b; --border: rgba(255,255,255,0.14);
+      --s1: #6fa3d7; --s2: #dd8963; --s1-soft: #1e3a56; --s2-soft: #46251a;
+      --good: #4caf50; --good-text: #66bb6a; --accent-bg: #1e2731;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font-family: var(--serif);
+    line-height: 1.6; font-size: 18px;
+    transition: background .25s, color .25s;
+  }
+  main { max-width: 700px; margin: 0 auto; padding: 24px 18px 96px; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: 2.5em; line-height: 1.08; margin: .55em 0 .2em; letter-spacing: -0.01em; }
+  h2 { font-family: var(--serif); font-weight: 700; font-size: 1.5em; line-height: 1.2; margin: 1.1em 0 .4em; }
+  h3 { font-family: var(--serif); font-weight: 700; font-size: 1.1em; margin: 1.1em 0 .35em; }
+  p, li { color: var(--ink); }
+  .lede { font-size: 1.14em; color: var(--ink-2); }
+  .kicker { font-family: var(--sans); text-transform: uppercase; letter-spacing: .14em; font-size: .68em; color: var(--muted); font-weight: 700; }
+  section.chapter { display: none; padding-top: 8px; border-top: 1px solid var(--border); margin-top: 34px; }
+  section.chapter.open { display: block; }
+  section#ch0 { border-top: none; margin-top: 0; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 18px 18px 16px; margin: 18px 0;
+  }
+  .eq {
+    font-family: var(--serif); font-size: 1.18em;
+    text-align: center; padding: 12px 6px; margin: 14px 0;
+    background: var(--accent-bg); border-radius: 6px;
+  }
+  .eq sub { font-size: .68em; }
+  .qm-hi { color: var(--s1); background: color-mix(in srgb, var(--s1) 14%, transparent); border-radius: 4px; padding: 0 6px; }
+  .qm-dim { opacity: .45; }
+  .continue-row { margin: 24px 0 4px; display: flex; align-items: center; gap: 14px; }
+  button.continue {
+    font-family: var(--sans); font-size: 1em; font-weight: 700; padding: 12px 26px; border-radius: 4px;
+    border: none; background: var(--ink); color: var(--page); cursor: pointer;
+  }
+  button.continue:disabled { opacity: .35; cursor: not-allowed; }
+  a.skiplink { font-family: var(--sans); font-size: .82em; color: var(--muted); }
+  button.action {
+    font-family: var(--sans); font-size: .95em; font-weight: 600; padding: 10px 18px; border-radius: 4px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer;
+  }
+  button.action:disabled { opacity: .4; cursor: not-allowed; }
+  button.action.primary { background: var(--s1); border-color: var(--s1); color: #fff; }
+  /* ---------- operant task ---------- */
+  .game { text-align: center; font-family: var(--sans); }
+  .game .hud { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .game .points { font-size: 1.55em; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .game .points.flash { animation: pop .3s ease; color: var(--good-text); }
+  @keyframes pop { 40% { transform: scale(1.25); } }
+  @media (prefers-reduced-motion: reduce) { .game .points.flash { animation: none; } }
+  .smilerow { display: flex; flex-wrap: wrap; gap: 3px; min-height: 20px; margin: 2px 0 8px; }
+  .smilerow svg { width: 18px; height: 18px; animation: smilepop .25s ease; }
+  @keyframes smilepop { from { transform: scale(0); } }
+  @media (prefers-reduced-motion: reduce) { .smilerow svg { animation: none; } }
+  .timerbar { height: 5px; background: var(--grid); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .timerbar > div { height: 100%; background: var(--muted); width: 100%; }
+  .keys { display: flex; gap: 16px; justify-content: center; }
+  .keycol { flex: 1 1 0; max-width: 240px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  .keypts { font-weight: 700; font-size: .88em; font-variant-numeric: tabular-nums; text-align: center; }
+  button.opkey {
+    width: 100%; min-height: 130px; font-size: 1.1em; font-weight: 700; font-family: var(--sans);
+    letter-spacing: .04em;
+    border-radius: 10px; cursor: pointer; color: var(--ink);
+    border: 3px solid var(--axis); background: var(--surface);
+    touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    transition: transform .05s, filter .05s;
+  }
+  button.opkey:disabled { opacity: .45; cursor: default; }
+  button.opkey.lit1 { border-color: var(--s1); background: var(--s1-soft); }
+  button.opkey.lit2 { border-color: var(--s2); background: var(--s2-soft); }
+  button.opkey:active, button.opkey.pressed { transform: scale(.96); filter: brightness(1.12); }
+  button.opkey:focus, button.opkey:focus-visible { outline: none; }
+  .cod-note { min-height: 1.3em; font-size: .82em; color: var(--muted); margin-top: 10px; }
+  /* ---------- charts: NYT-style ---------- */
+  svg.viz { width: 100%; height: auto; display: block; background: transparent; }
+  svg.viz text { font-family: var(--sans); }
+  .axis-label { fill: var(--muted); font-size: 12px; }
+  .tick-label { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .plain-label { fill: var(--ink-2); font-size: 11.5px; }
+  .direct-label { font-size: 12.5px; font-weight: 700; fill: var(--ink); }
+  .readout { font-family: var(--sans); font-size: .92em; font-variant-numeric: tabular-nums; }
+  .paramline { font-family: var(--sans); font-size: 1.05em; background: var(--accent-bg); border-radius: 6px; padding: 10px 14px; margin: 10px 0; }
+  /* ---------- controls ---------- */
+  .ctl { font-family: var(--sans); display: grid; grid-template-columns: 190px 1fr 86px; gap: 10px; align-items: center; margin: 8px 0; }
+  .ctl label { font-size: .88em; color: var(--ink-2); }
+  .ctl output { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  input[type=range] { width: 100%; accent-color: var(--s1); }
+  .seg { font-family: var(--sans); display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .seg button { border: none; background: var(--surface); color: var(--ink-2); padding: 7px 14px; cursor: pointer; font-size: .88em; }
+  .seg button.sel { background: var(--ink); color: var(--page); font-weight: 700; }
+  .challenge { border-left: 3px solid var(--s1); padding: 8px 14px; margin: 10px 0; background: var(--accent-bg); border-radius: 0 6px 6px 0; }
+  .mc { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .mc button.right { border-color: var(--good); color: var(--good-text); font-weight: 700; }
+  .mc button.wrong { border-color: var(--s2); opacity: .55; text-decoration: line-through; }
+  .ratio-line { display: block; margin-top: 6px; font-family: var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .predbox { font-family: var(--sans); font-size: .95em; background: var(--accent-bg); border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
+  .hintlink { font-family: var(--sans); font-size: .85em; margin-left: 6px; color: var(--s1); }
+  details.peek { margin: 6px 0; } details.peek summary { font-size: .85em; }
+  #glossPanel { position: fixed; top: 64px; right: 12px; width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px 14px; z-index: 30; box-shadow: 0 8px 30px rgba(0,0,0,.25); font-family: var(--sans); font-size: .88em; }
+  #glossPanel dt { font-weight: 700; margin-top: 8px; }
+  #glossPanel dd { margin: 2px 0 0; color: var(--ink-2); }
+  .mc button.chosen { border-color: var(--ink); font-weight: 700; }
+  .flips.locked button.fliptile { pointer-events: none; opacity: .55; }
+  .nonex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .nonex-grid .panel { border: 2px solid var(--border); border-radius: 6px; padding: 6px; cursor: pointer; background: var(--surface); }
+  .nonex-grid .panel.sel { border-color: var(--s1); }
+  .nonex-grid .panel.right { border-color: var(--good); }
+  .nonex-grid .panel.wrongsel { border-color: var(--s2); }
+  .nonex-grid .panel p { font-family: var(--sans); font-size: .8em; text-align: center; margin: 4px 0 0; color: var(--ink-2); }
+  .takeaway .ta-body { display: none; }
+  .takeaway.answered .ta-body { display: block; }
+  .takeaway.answered .predbox { display: none; }
+  .challenge.done { border-left-color: var(--good); }
+  .challenge.locked { opacity: .45; filter: grayscale(1); pointer-events: none; }
+  .badge-done { color: var(--good-text); font-weight: 700; font-family: var(--sans); font-size: .9em; }
+  /* ---------- tables & case files ---------- */
+  table.diff { font-family: var(--sans); border-collapse: collapse; font-size: .85em; margin: 12px 0; width: 100%; }
+  table.diff th { text-align: left; font-size: .82em; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px; border-bottom: 2px solid var(--ink); }
+  table.diff td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--grid); }
+  table.diff td.dim { color: var(--muted); width: 27%; }
+  table.diff tr.changed td { background: var(--accent-bg); font-weight: 600; }
+  .chips { font-family: var(--sans); display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .chips button { font-size: .84em; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .chips button.sel { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 700; }
+  .grouplabel { font-family: var(--sans); font-size: .72em; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 12px 0 2px; font-weight: 700; }
+  table.pmove { font-family: var(--sans); border-collapse: collapse; margin: 12px 0 6px; width: 100%; font-variant-numeric: tabular-nums; font-size: .9em; }
+  table.pmove th, table.pmove td { padding: 7px 10px; text-align: center; border-bottom: 1px solid var(--grid); }
+  table.pmove th { font-size: .82em; color: var(--muted); font-weight: 700; }
+  table.pmove td:first-child, table.pmove th:first-child { text-align: left; }
+  table.pmove tr.moved td { background: var(--accent-bg); font-weight: 700; }
+  table.data { font-family: var(--sans); border-collapse: collapse; font-size: .84em; margin: 8px 0; width: 100%; }
+  table.data th, table.data td { border-bottom: 1px solid var(--grid); padding: 5px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  details { margin: 10px 0; } summary { cursor: pointer; color: var(--ink-2); font-family: var(--sans); font-size: .9em; }
+  .footnote { font-family: var(--sans); font-size: .8em; color: var(--muted); }
+  .refs { font-family: var(--sans); font-size: .8em; color: var(--ink-2); } .refs p { margin: .35em 0; }
+  .swatch { display: inline-block; width: .8em; height: .8em; border-radius: 2px; vertical-align: -0.06em; }
+  .takeaway { margin: 12px 0; }
+  .takeaway b { display: block; }
+  details.sidedoor { border: 1px solid var(--border); border-radius: 6px; margin: 18px 0; padding: 0; }
+  details.sidedoor > summary { font-family: var(--sans); font-weight: 700; font-size: .88em; padding: 12px 16px; cursor: pointer; color: var(--ink-2); list-style: none; }
+  details.sidedoor > summary::-webkit-details-marker { display: none; }
+  details.sidedoor > summary::before { content: "⊕  "; color: var(--s1); }
+  details.sidedoor[open] > summary::before { content: "⊖  "; }
+  details.sidedoor > .inner { padding: 0 16px 12px; }
+  .flips { display: flex; gap: 16px; justify-content: center; margin: 16px 0 6px; }
+  button.fliptile {
+    flex: 1 1 0; max-width: 250px; height: 170px; background: none; border: none; padding: 0;
+    cursor: pointer; perspective: 900px; font-family: var(--sans);
+  }
+  button.fliptile:focus, button.fliptile:focus-visible { outline: none; }
+  button.fliptile:focus-visible .flip-inner { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
+  .flip-inner {
+    position: relative; display: block; width: 100%; height: 100%;
+    transition: transform .75s cubic-bezier(.2,.7,.25,1.12); transform-style: preserve-3d;
+  }
+  button.fliptile.flipped { cursor: default; }
+  button.fliptile.flipped .flip-inner { transform: rotateY(180deg); }
+  .flip-face {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 10px; border-radius: 10px; border: 3px solid;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    font-weight: 700; font-size: 1.02em; letter-spacing: .03em; color: var(--ink); text-align: center;
+  }
+  .flip-back { transform: rotateY(180deg); font-size: .98em; letter-spacing: 0; }
+  .fliptile.t1 .flip-face { border-color: var(--s2); background: var(--s2-soft); }
+  .fliptile.t2 .flip-face { border-color: var(--s1); background: var(--s1-soft); }
+  .flipsub { display: block; font-size: .7em; font-weight: 600; color: var(--ink-2); letter-spacing: .02em; }
+  @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
+  /* ---------- slide mode ---------- */
+  body.slides section.chapter { display: none; border-top: none; margin-top: 0; }
+  body.slides section.chapter.current { display: block; }
+  body.slides .page { display: none; }
+  body.slides .page.pcur { display: block; animation: slideIn .32s ease; }
+  body.slides .page.pexit { display: block; animation: slideOut .22s ease forwards; }
+  .page:focus { outline: none; }
+  @keyframes slideIn { from { transform: translateX(56px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes slideOut { to { transform: translateX(-56px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    body.slides .page.pcur, body.slides .page.pexit { animation: none; }
+  }
+  #slideNav {
+    font-family: var(--sans);
+    position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 12px;
+    background: var(--page); border-bottom: 1px solid var(--border); padding: 8px 4px; margin: 0 0 10px;
+    transition: background .25s;
+  }
+  #slideNav .navpos { font-size: .8em; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 160px; }
+  #slideNav .navbar { flex: 1; height: 4px; background: var(--grid); border-radius: 2px; overflow: hidden; }
+  #slideNav .navbar > div { height: 100%; background: var(--s1); width: 10%; transition: width .3s; }
+  #slideNav button { min-width: 42px; }
+  #slideNav .navpos .lbl-short { display: none; }
+  .tscroll, #rmParams { overflow-x: auto; }
+  @media (max-width: 480px) {
+    #slideNav { gap: 8px; }
+    #slideNav .navpos { min-width: 0; white-space: nowrap; font-size: .72em; }
+    #slideNav .navpos .lbl-long { display: none; }
+    #slideNav .navpos .lbl-short { display: inline; }
+    table.pmove, table.diff { font-size: .8em; }
+    table.pmove th, table.pmove td, table.diff th, table.diff td { padding: 6px; }
+  }
+  h1:focus, h2:focus { outline: none; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  a.skip-to-content { font-family: var(--sans); position: absolute; left: -9999px; top: 8px; background: var(--surface); padding: 8px 14px; border-radius: 4px; z-index: 20; }
+  a.skip-to-content:focus { left: 8px; }
+  .reveal { border-left: 3px solid var(--s2); }
+  @keyframes ringpulse { 0%,100% { opacity: .85; } 50% { opacity: .15; } }
+  .ringpulse { animation: ringpulse 1.6s ease infinite; }
+  @media (prefers-reduced-motion: reduce) { .ringpulse { animation: none; } }
+  #dragPlot svg { touch-action: none; }
+  #youDot:focus, #youDot:focus-visible { outline: 2px solid var(--s1); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<a href="#main" class="skip-to-content">Skip to content</a>
+<div id="srLive" class="visually-hidden" role="status" aria-live="polite"></div>
+<main id="main">
+<div id="slideNav" hidden>
+  <button class="action" id="navPrev" aria-label="Previous chapter" title="Previous chapter (left arrow)">‹</button>
+  <span class="navpos" id="navPos"></span>
+  <div class="navbar" aria-hidden="true"><div id="navBarFill"></div></div>
+  <button class="action" id="navNext" aria-label="Next visited chapter" title="Next visited chapter (right arrow)">›</button>
+  <button class="action" id="themeBtn" aria-label="Switch color mode">☾</button>
+  <button class="action" id="glossBtn" aria-label="Open glossary" aria-expanded="false">📖</button>
+</div>
+<div id="glossPanel" hidden role="dialog" aria-label="Glossary">
+  <p class="kicker" style="display:flex;justify-content:space-between;align-items:center;margin-top:0">Glossary <button class="action" id="glossClose" aria-label="Close glossary">✕</button></p>
+  <dl style="margin:6px 0 0">
+    <dt>log</dt><dd>Turns “times as much” into steps on a ruler: 10× is one step, 100× is two, even is zero. Multiplying becomes adding; curves become straight lines.</dd>
+    <dt>random interval (RI)</dt><dd>Same idea as VI from coursework: the next smile arms at an unpredictable moment, and the first response after that collects it.</dd>
+    <dt>changeover delay (COD)</dt><dd>A brief period after switching behaviors when responses can't pay off—here the buttons lock for 1.5 s. It makes settling beat frantic alternation.</dd>
+    <dt>sensitivity (s; papers often write a)</dt><dd>The slope: how hard behavior leans when reinforcement leans. 1 = one-for-one; below 1 = undermatching; above 1 = overmatching.</dd>
+    <dt>bias (log b)</dt><dd>The intercept: a standing lean toward one behavior that payoffs can't explain—effort, quality, preference. It's written log b because it lives on the same log ruler as the axes; 0 means no bias.</dd>
+    <dt>undermatching / overmatching</dt><dd>Behavior shifting less / more than reinforcement shifted.</dd>
+    <dt>R² (variance accounted for; VAC)</dt><dd>How much of the dot-scatter the fitted line explains: 1.0 = dots on the line; 0 = the line explains nothing. It grades the description, not the client.</dd>
+    <dt>obtained vs. programmed reinforcement</dt><dd>Programmed is what the schedule offers; obtained is what behavior actually collected. Matching runs on obtained.</dd>
+    <dt>operating point</dt><dd>The dot showing where your program currently sits on a fitted line.</dd>
+    <dt>pooled</dt><dd>Everyone's data fitted together in one analysis.</dd>
+    <dt>exclusive preference</dt><dd>All responding going to one alternative regardless of the payoffs.</dd>
+    <dt>transition state</dt><dd>Behavior still mid-shift after conditions change, before it settles.</dd>
+    <dt>bid (for attention)</dt><dd>An appropriate approach for attention—a tap, a phrase, an FCT response.</dd>
+    <dt>free parameter</dt><dd>A dial the fitting procedure is allowed to tune. Strict matching has none; the GME has two (s and log b).</dd>
+  </dl>
+</div>
+
+<!-- ============================ CH 0 ============================ -->
+<section class="chapter open" id="ch0">
+  <div class="page">
+  <p class="kicker">A playable tutorial · 20 minutes if you sprint, an evening if you play · prototype</p>
+  <h1>The Matching Game</h1>
+  <p class="lede">Behavior analysis has a law—quantitative, replicated across species for sixty years—for how organisms divide their behavior among options. It applies to your clients. It also applies to you.</p>
+  <p class="lede">So before any equations: a session. You're the therapist.</p>
+  <p class="footnote">An interactive companion to Reed &amp; Kaplan (2011), <i>The matching law: A tutorial for practitioners</i>, built for the <i>Behavior Analysis in Practice</i> collection “Beyond the Static Article.” No data leaves your browser.</p>
+  <div class="continue-row"><button class="continue" data-open="ch1">Meet your client →</button></div>
+  </div>
+
+</section>
+
+<!-- ============================ CH 1 ============================ -->
+<section class="chapter" id="ch1">
+  <h2>1 · Sixty seconds with Jay</h2>
+  <div class="page">
+  <p>Jay is six, he loves your attention, and two of his behaviors keep showing up in session—call them <b>Behavior 1</b> and <b>Behavior 2</b> for now. When you respond to one, sometimes Jay smiles.</p>
+  <p><b>Collect as many smiles as you can in 60 seconds.</b> Click or tap to respond. That's all the instruction you get.</p>
+  <div class="continue-row"><button class="continue" data-pnext>Start the session →</button></div>
+  </div>
+  <div class="page">
+  <div class="card game" id="game1"></div>
+  <p id="replayRow" hidden style="text-align:center"><button class="action" id="replayBtn">↻ Replay Round 1</button></p>
+  <div id="ch1est" hidden>
+    <p><b>Before the numbers:</b> what percent of your responding do you think went to Behavior 1?</p>
+    <div class="ctl"><label for="estT">your estimate</label><input type="range" id="estT" min="0" max="100" step="1" value="50"><output id="estTOut">50%</output></div>
+    <p style="text-align:center"><button class="action primary" id="estBtn">Show my data →</button></p>
+  </div>
+  <div id="ch1results" hidden>
+    <h3>What just happened</h3>
+    <p id="ch1summary"></p>
+    <div class="card"><div id="ch1bars"></div></div>
+    <p id="ch1punch"></p>
+    <details><summary>View your raw data</summary><div id="ch1table"></div></details>
+  </div>
+  <div class="continue-row">
+    <button class="continue" id="cont1" data-open="ch2" disabled>Why did my attention drift? →</button>
+    <a href="#" class="skiplink" data-skip="ch2">reviewing? skip the round</a>
+  </div>
+  </div>
+
+</section>
+
+<!-- ============================ CH 2 ============================ -->
+<section class="chapter" id="ch2">
+  <h2>2 · The law you just obeyed</h2>
+  <div class="page">
+  <p>Jay's smiles were on <b>concurrent random-interval schedules</b>—random interval works like the VI schedules from your coursework: after an unpredictable interval, your next response to that behavior earned one, and Behavior 1's smiles re-armed about three times as often (RI 3&nbsp;s vs. 9&nbsp;s). Herrnstein (1961) gave his pigeons the same arrangement; Klapes, Calvin, and McDowell (2020) tuned it for humans.</p>
+  <p>Herrnstein noticed that allocation of behavior tracked allocation of reinforcement, and wrote it down:</p>
+  <div class="eq">B<sub>1</sub> / (B<sub>1</sub> + B<sub>2</sub>) &nbsp;=&nbsp; R<sub>1</sub> / (R<sub>1</sub> + R<sub>2</sub>)</div>
+  <p class="footnote">This one isn't optional for practitioners: item <b>B.23</b> of the BCBA® 6th-edition Test Content Outline is "identify ways the matching law can be used to interpret response allocation" (<a href="https://www.bacb.com/wp-content/uploads/2022/01/BCBA-6th-Edition-Test-Content-Outline-240903-a.pdf" target="_blank" rel="noopener">BACB®, 2022</a>).</p>
+  <div class="continue-row"><button class="continue" data-pnext>Where do I fall? →</button></div>
+  </div>
+  <div class="page">
+  <p><i>B</i> is behavior (your responses), <i>R</i> is reinforcement (Jay's smiles): the claim is that the two shares <i>match</i>. Let's build the graph that shows it—one axis at a time.</p>
+  <div class="card">
+    <p style="text-align:center;margin:4px 0 10px">
+      <button class="action" id="axXBtn">Reveal the x-axis</button>
+      <button class="action" id="axYBtn">Reveal the y-axis</button>
+    </p>
+    <div id="ch2plot"></div>
+    <p class="readout" id="ch2cap" style="margin:8px 4px 0"></p>
+  </div>
+  <div class="continue-row"><button class="continue" id="cont2a" data-pnext disabled>So what is "matching"? →</button></div>
+  </div>
+  <div class="page">
+  <p>Matching, in one motion: <b>drag the + along the line</b>. Wherever reinforcement's share goes, behavior's share goes with it.</p>
+  <div class="card">
+    <div id="dragPlot"></div>
+    <div class="ctl" style="margin-top:8px"><label for="dragT">or slide here</label><input type="range" id="dragT" min="3" max="97" step="1" value="50"><output id="dragTOut">50%</output></div>
+    <p class="readout" id="dragCap" style="margin:8px 4px 0"></p>
+  </div>
+  <p>One data point can't establish a law. If the smiles move, your behavior should move with them, in proportion. Let's change your world.</p>
+  <div class="continue-row"><button class="continue" data-open="ch3">Change the world →</button></div>
+  </div>
+
+</section>
+
+<!-- ============================ CH 3 ============================ -->
+<section class="chapter" id="ch3">
+  <h2>3 · The smiles move</h2>
+  <div class="page">
+  <p><b>Round 2: the schedules are reversed.</b> Behavior 2 now pays three times richer. 45 seconds—nobody will tell your fingers.</p>
+  <div class="predbox" id="pred1box"><b>Predict first:</b> what will your fingers do?
+    <div class="mc" id="predR2">
+      <button class="action" data-v="follow">Follow the smiles to Behavior 2</button>
+      <button class="action" data-v="stay">Stay on Behavior 1</button>
+      <button class="action" data-v="even">Split about evenly</button>
+    </div>
+  </div>
+  <div class="card game" id="game2"></div>
+  <p id="replayRow2" hidden style="text-align:center"><button class="action" id="replayBtn2">↻ Replay Round 2</button></p>
+  <div id="ch3after" hidden>
+    <p id="ch3r2text"></p>
+  </div>
+  <div class="continue-row">
+    <button class="continue" id="cont3a" data-pnext disabled>So who is Jay? →</button>
+    <a href="#" class="skiplink" data-skip="chM">reviewing? skip ahead</a>
+  </div>
+  </div>
+  <div class="page">
+  <div class="predbox" id="pred2box"><b>You're a behavior analyst—predict before you look.</b> One of these was a problem behavior. Which got more of your attention in Round 1?
+    <details class="peek"><summary>peek at your Round 1 numbers</summary><p class="readout" id="peekR1" style="margin:6px 0 0"></p></details>
+    <div class="mc" id="predFlip">
+      <button class="action" data-v="b1">Behavior 1</button>
+      <button class="action" data-v="b2">Behavior 2</button>
+      <button class="action" data-v="even">About equal</button>
+    </div>
+  </div>
+    <div class="card reveal">
+      <p class="kicker">who Jay was</p>
+      <p><b>Time to tell you what you were reinforcing.</b> Tap each behavior to find out.</p>
+      <div class="flips locked">
+        <button class="fliptile t1" id="flip1" aria-label="Reveal what Behavior 1 was">
+          <span class="flip-inner">
+            <span class="flip-face flip-front">BEHAVIOR 1<span class="flipsub">tap to reveal</span></span>
+            <span class="flip-face flip-back">attention-maintained<br><b>skin-picking</b><span class="flipsub">the behavior you'd be hired to reduce</span></span>
+          </span>
+        </button>
+        <button class="fliptile t2" id="flip2" aria-label="Reveal what Behavior 2 was">
+          <span class="flip-inner">
+            <span class="flip-face flip-front">BEHAVIOR 2<span class="flipsub">tap to reveal</span></span>
+            <span class="flip-face flip-back">an appropriate<br><b>bid for your attention</b><span class="flipsub">the behavior you'd be hired to build</span></span>
+          </span>
+        </button>
+      </div>
+      <div id="revealAfter" hidden>
+        <p id="revealStats"></p>
+        <p>That's not a character flaw; your attention is behavior too, and it goes where reinforcement is. Hold the discomfort—Jay comes back in Chapters 6 and 7.</p>
+      </div>
+    </div>
+  <div class="continue-row"><button class="continue" id="cont3b" data-pnext disabled>And the other six conditions? →</button></div>
+  </div>
+  <div class="page">
+  <p>Six more schedule mixes are coming, and their graph uses new axes: <b>log ratios</b>. Your shares from Chapter 2 become one dot—0 means even, right of 0 means the smiles favored Behavior 1. Slide the smiles and learn the axes before any data arrive:</p>
+  <div class="card">
+    <div class="ctl"><label for="readX">move the smiles</label><input type="range" id="readX" min="-1" max="1" step="0.05" value="0"><output id="readXOut">even</output></div>
+    <div id="readPlot"></div>
+    <p class="readout" id="readCap" style="margin:8px 4px 0"></p>
+  </div>
+  <details class="sidedoor"><summary>What is a “log,” in one breath?</summary><div class="inner"><p>A log turns “times as much” into steps on a ruler: 10× is one step, 100× is two, and even (1:1) is zero. That's the whole trick—multiplying becomes adding, and curves become straight lines you can fit by eye.</p></div></details>
+  <div class="continue-row"><button class="continue" data-pnext>Bring on the data →</button></div>
+  </div>
+  <div class="page">
+  <p>The lab version needs nine schedule pairs and ~37 minutes (Klapes et al., 2020). So a <b>digital twin</b>—a simulated responder with your bias (your standing lean toward one behavior) and typical human sensitivity (how faithfully allocation tracks reinforcement; Chapter 4 makes both precise)—will play the remaining six pairs at high speed.</p>
+  <p style="text-align:center"><button class="action primary" id="twinBtn">▶ Release the digital twin</button></p>
+  <div id="twinWrap" hidden>
+    <div class="card"><div id="ch3plot"></div></div>
+    <p>Every condition is now one dot: how strongly smiles favored Behavior 1 (x) against how strongly <i>your behavior</i> did (y).</p>
+  </div>
+  <div class="continue-row"><button class="continue" id="cont3c" data-pnext disabled>Fit the line →</button></div>
+  </div>
+  <div class="page">
+  <div class="predbox" id="pred3box"><b>Predict:</b> when the equation is fitted to your dots, where will your sensitivity land?
+    <div class="mc" id="predFit">
+      <button class="action" data-v="under">s &lt; 1: undermatching—behavior shifted <i>less</i> than the smiles did</button>
+      <button class="action" data-v="strict">s ≈ 1: strict—one-for-one</button>
+      <button class="action" data-v="over">s &gt; 1: overmatching—over-committed to the richer side</button>
+    </div>
+  </div>
+  <div id="ch3fitwrap">
+    <p style="text-align:center"><button class="action primary" id="fitBtn" disabled>Fit the generalized matching equation</button></p>
+    <div class="card"><div id="ch3plotFit"></div></div>
+    <div id="ch3params" hidden>
+      <div class="eq">log(B<sub>1</sub>/B<sub>2</sub>) &nbsp;=&nbsp; <i>s</i> · log(R<sub>1</sub>/R<sub>2</sub>) &nbsp;+&nbsp; log&nbsp;<i>b</i></div>
+      <div class="paramline readout" id="ch3paramline"></div>
+      <div id="ch3interp"></div>
+    </div>
+  </div>
+  <div class="continue-row">
+    <button class="continue" id="cont3" data-open="chM" disabled>Hold on—why algebra at all? →</button>
+    <a href="#" class="skiplink" data-skip="chM">skip</a>
+  </div>
+  </div>
+
+</section>
+
+<!-- ============================ INTERLUDE ============================ -->
+<section class="chapter" id="chM">
+  <h2>3½ · Why an equation at all?</h2>
+  <div class="page">
+  <p>Fair question: you fitted that line without doing any algebra. Critchfield and Reed (2009) called a quantitative model "a narrative principle expressed in convenient shorthand"—the same sentence you'd say in words, in a form that can also carry amounts. Their Figure 2 builds the matching law's shorthand in four moves; step through them.</p>
+  <div class="card">
+    <div class="seg" id="qmSteps">
+      <button data-step="1" class="sel">1 · name the target</button>
+      <button data-step="2">2 · name the predictor</button>
+      <button data-step="3">3 · make it a line</button>
+      <button data-step="4">4 · add the knobs</button>
+    </div>
+    <div class="eq" id="qmEq"></div>
+    <p id="qmNote" style="min-height:3.2em"></p>
+    <div id="qmPlot"></div>
+    <div class="predbox" id="qmQBox">
+      <b id="qmQ"></b>
+      <div class="mc" id="qmOpts"></div>
+      <p class="readout" id="qmFb" style="margin:6px 0 0"></p>
+    </div>
+  </div>
+  <p>The shorthand buys compression and precision: one line, plus <i>exactly how much</i> behavior should shift for a given shift in reinforcement. You don't need to run regressions—you need the logic of target, predictor, and knobs, and in the chapters ahead the equation graduates from describing your session with Jay to <i>predicting</i> one.</p>
+  <div class="continue-row"><button class="continue" id="contM" data-open="ch4" disabled>What do s and b mean? →</button></div>
+  </div>
+
+</section>
+
+<!-- ============================ CH 4 ============================ -->
+<section class="chapter" id="ch4">
+  <h2>4 · Meet <i>s</i> and <i>b</i></h2>
+  <div class="page">
+  <p>Baum's (1974) two fitted parameters describe choice in any two-alternative arrangement—including a therapist's attention. <b><i>s</i>, sensitivity</b> (the slope): how hard behavior leans when reinforcement leans; humans in the lab average ≈ 0.7, called undermatching (Kollins et al., 1997). <b>log <i>b</i>, bias</b> (the intercept): a standing preference reinforcement rates can't explain—effort, quality, the aide the client likes better.</p>
+  <div class="continue-row"><button class="continue" data-pnext>Let me drive →</button></div>
+  </div>
+  <div class="page">
+  <p>Drive them yourself. Three organisms to build, one at a time—the next unlocks when the current one is met:</p>
+  <div class="challenge" id="chal1"><b>Challenge 1.</b> An organism that <i>undermatches</i> with no bias (like most humans). <a href="#" class="hintlink" data-hint="Drop s below 1 and keep log b near 0, then lock it in.">hint</a> <span class="status"></span></div>
+  <div class="challenge locked" id="chal2"><b>Challenge 2.</b> Equal reinforcement everywhere, yet it still favors Behavior 1. Show that world. <a href="#" class="hintlink" data-hint="Leave s alone—this one is the bias slider. Push log b up past 0.15.">hint</a> <span class="status"><em class="footnote">opens when Challenge 1 is met</em></span></div>
+  <div class="challenge locked" id="chal3"><b>Challenge 3.</b> An organism that all but abandons the leaner side (<i>s</i> well above 1). <a href="#" class="hintlink" data-hint="Push s past 1.15.">hint</a> <span class="status"><em class="footnote">opens when Challenge 2 is met</em></span></div>
+  <div class="card">
+    <div class="ctl"><label for="sSlide">sensitivity <i>s</i></label><input type="range" id="sSlide" min="0" max="1.5" step="0.01" value="1"><output id="sOut">1.00</output></div>
+    <div class="ctl"><label for="bSlide">bias log <i>b</i></label><input type="range" id="bSlide" min="-0.5" max="0.5" step="0.01" value="0"><output id="bOut">0.00</output></div>
+    <div id="ch4plot"></div>
+    <p class="readout" id="ch4readout" style="margin:10px 4px 2px"></p>
+    <p style="text-align:center;margin:10px 0 2px"><button class="action primary" id="lockBtn">Lock in this organism</button></p>
+    <p class="readout" id="lockFb" style="margin:6px 4px 0"></p>
+  </div>
+  <div class="continue-row"><button class="continue" id="cont4" data-pnext disabled>One more discrimination →</button></div>
+  </div>
+  <div class="page">
+  <p><b>Can you spot matching?</b> Four organisms, four datasets. Select every panel where behavior is tracking reinforcement, then check.</p>
+  <div class="nonex-grid" id="nxGrid">
+    <div class="panel" data-nx="a" role="button" tabindex="0"><div id="nxA"></div><p>Organism A</p></div>
+    <div class="panel" data-nx="b" role="button" tabindex="0"><div id="nxB"></div><p>Organism B</p></div>
+    <div class="panel" data-nx="c" role="button" tabindex="0"><div id="nxC"></div><p>Organism C</p></div>
+    <div class="panel" data-nx="d" role="button" tabindex="0"><div id="nxD"></div><p>Organism D</p></div>
+  </div>
+  <p style="text-align:center"><button class="action primary" id="nxCheck">Check my picks</button></p>
+  <p class="readout" id="nxFb" style="margin:8px 4px 0"></p>
+  <p>One loose end: pigeons match almost perfectly, and humans in the lab reliably don't. Are we just worse at this?</p>
+  <div class="continue-row"><button class="continue" id="cont4b" data-open="ch5" disabled>Why humans undermatch →</button></div>
+  </div>
+
+</section>
+
+<!-- ============================ CH 5 ============================ -->
+<section class="chapter" id="ch5">
+  <h2>5 · Sensitivity lives in the environment</h2>
+  <div class="page">
+  <p>For years, human matching data were an embarrassment: sensitivities near zero, wild variability. Madden and Perone (1999) suspected the buttons, not the humans—a pigeon can't miss which schedule it's on, but a person facing two identical buttons has no way to tell.</p>
+  <p>They escalated how discriminable the schedules were—three stimulus conditions, same schedules. You know these axes from Chapter 3: right = smiles favor Behavior 1, up = behavior follows. <span class="footnote">(Published papers often write sensitivity as <i>a</i>—same knob as <i>s</i>.)</span></p>
+  <div class="continue-row"><button class="continue" data-pnext>Run the study →</button></div>
+  </div>
+  <div class="page">
+  <p>Run each condition on a simulated participant (Davison &amp; Jenkins's 1985 discriminability model) and watch how faithfully the dots climb:</p>
+  <div class="predbox" id="pred5box"><b>Predict:</b> which condition will produce the steepest slope (highest sensitivity)?
+    <div class="mc" id="predC5">
+      <button class="action" data-v="0">No stimuli</button>
+      <button class="action" data-v="1">Observing</button>
+      <button class="action" data-v="2">Naming</button>
+    </div>
+    <p class="readout" id="pred5out" style="margin:6px 0 0"></p>
+  </div>
+  <div class="card">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px">
+      <button class="action" data-cond="0">Run: <b>No stimuli</b><br><span class="footnote">both sides look identical</span></button>
+      <button class="action" data-cond="1">Run: <b>Observing</b><br><span class="footnote">a “LOOK” button reveals schedule colors</span></button>
+      <button class="action" data-cond="2">Run: <b>Naming</b><br><span class="footnote">must identify the source color to collect</span></button>
+    </div>
+    <div id="ch5scatter"></div>
+    <div id="ch5bars" style="margin-top:14px"></div>
+  </div>
+  <p id="ch5text">Run all three conditions.</p>
+  <div id="ch5q" hidden>
+    <div class="predbox"><b>Across the three conditions, which parameter moved?</b>
+      <div class="mc" id="mcC5p">
+        <button class="action" data-v="s">Sensitivity (the slope)</button>
+        <button class="action" data-v="b">Bias (the height)</button>
+        <button class="action" data-v="pos">Position along the line</button>
+      </div>
+      <p class="readout" id="mcC5pfb" style="margin:6px 0 0"></p>
+    </div>
+    <div class="predbox" id="ch5app" hidden><b>Apply it:</b> your learner's token program yields s ≈ 0.3. Which change does this chapter predict will raise it?
+      <div class="mc" id="mcC5a">
+        <button class="action" data-v="mag">Bigger tokens</button>
+        <button class="action" data-v="disc">Color-code the stations and announce which schedule is on</button>
+        <button class="action" data-v="third">Add a third reinforcer option</button>
+      </div>
+      <p class="readout" id="mcC5afb" style="margin:6px 0 0"></p>
+    </div>
+  </div>
+  <div id="ch5punch" hidden>
+    <p><b>Nothing about the species, schedules, or reinforcers changed</b>—only how clearly the environment signaled which schedule was on, and the “insensitivity” vanished. In the real data, sensitivity ran ≤ 0.43 with no stimuli and 0.72–1.88 with observing and naming.</p>
+    <p>So when a learner seems insensitive to programmed reinforcement, first ask whether the contingencies are discriminable. In this framework, salient signals are worth the difference between <i>s</i> ≈ 0.3 and <i>s</i> ≈ 1.</p>
+  </div>
+  <details class="sidedoor">
+    <summary>Extra credit · a third-grader's sensitivity jumped 0.25 → 1.08 when one thing changed. What was it? (Reed &amp; Martens, 2008)</summary>
+    <div class="inner">
+  <div class="card">
+    <p>Three third-graders earned tokens on concurrent VI schedules across two workstations of math problems. Experiment 2 changed exactly one thing:</p>
+    <div class="tscroll"><table class="diff">
+      <tr><th>dimension</th><th>Experiment 1</th><th>Experiment 2</th></tr>
+      <tr><td class="dim">participants</td><td>Gina, Andy, Nate</td><td>same children</td></tr>
+      <tr><td class="dim">schedules</td><td>3 concurrent VI pairs</td><td>same pairs</td></tr>
+      <tr><td class="dim">reinforcers</td><td>tokens → prize store</td><td>same</td></tr>
+      <tr><td class="dim"><span class="swatch" style="background:var(--s1)"></span> blue stack</td><td>easy problems</td><td>easy problems</td></tr>
+      <tr class="changed"><td class="dim"><span class="swatch" style="background:var(--s2)"></span> orange stack</td><td>easy problems</td><td>difficult problems (frustrational level—too hard to do fluently)</td></tr>
+    </table></div>
+    <div class="chips" id="rmTabs" role="tablist"></div>
+    <div id="rmPlot"></div>
+    <div id="rmParams"></div>
+    <p id="rmNote" style="margin-top:6px"></p>
+  </div>
+    <p class="footnote">The transferable move, for any study: ask what changed between conditions, then which parameter moved.</p>
+    </div>
+  </details>
+  <div class="continue-row">
+    <button class="continue" id="cont5" data-open="chS" disabled>Put it to work on a treatment plan →</button>
+    <a href="#" class="skiplink" data-skip="chS">skip</a>
+  </div>
+  </div>
+
+</section>
+
+<!-- ============================ CH S: CASE FILES ============================ -->
+<section class="chapter" id="chS">
+  <h2>6 · How much error can a plan survive?</h2>
+  <div class="page">
+  <p>Kronfli, Lloveras, and Vollmer (2021) watched four families at home, before and after brief parent training in differential reinforcement—<b>minimize</b> reinforcement of problem behavior, <b>maximize</b> it for appropriate behavior (Vollmer et al., 2020). Sound like your hour with Jay? It should:</p>
+  <div class="card">
+    <div id="kronPlot"></div>
+    <div class="predbox"><b>Parent training changed something. What moved?</b>
+      <div class="mc" id="mcKron">
+        <button class="action" data-v="s">Sensitivity (slope)</button>
+        <button class="action" data-v="b">Bias (height)</button>
+        <button class="action" data-v="pos">Position along the line</button>
+        <button class="action" data-v="noise">Just noise</button>
+      </div>
+      <p class="readout" id="mcKronfb" style="margin:6px 0 0"></p>
+    </div>
+    <p id="kronPooled" hidden>One function describes everything: pooled (all four families fitted together), <span class="readout"><b>y = 0.92x − 0.04, R² = .83</b></span>. Training moved every family <b>along the line</b>, out of Quadrant I toward Quadrant III—the delivered reinforcement ratio changed, and behavior followed it down.</p>
+  </div>
+  <div class="continue-row"><button class="continue" id="contS1" data-pnext disabled>Now break the plan →</button></div>
+  </div>
+  <div class="page">
+  <div class="card">
+    <h3>The fidelity sandbox</h3>
+    <p>Name your Round-1 errors like a supervisor would: attending to skin-picking is a <b>commission error</b>, and missing earned smiles for appropriate bids is an <b>omission error</b>. The matching law says what protects the client is the <b>relative</b> delivered rates. Drive the errors and watch the operating point—the dot marking where your program sits on the line—slide along Kronfli et al.'s fitted function:</p>
+    <div class="ctl"><label for="fdOm">omission errors—earned reinforcers for <b style="color:var(--s1)">appropriate</b> behavior never delivered</label><input type="range" id="fdOm" min="0" max="80" step="1" value="10"><output id="fdOmOut">10%</output></div>
+    <div class="ctl"><label for="fdCom">commission errors—<b style="color:var(--s2)">problem</b> episodes that accidentally recruit attention/escape</label><input type="range" id="fdCom" min="0" max="50" step="1" value="5"><output id="fdComOut">5%</output></div>
+    <div id="fdPlot" style="margin-top:10px"></div>
+    <div id="fdMeter" style="margin-top:12px"></div>
+    <p class="readout" id="fdReadout" style="margin:8px 4px 0"></p>
+    <div class="challenge" id="chal7"><b>The fidelity-budget challenge.</b> Keep predicted problem behavior at or under <b>10%</b> while running <b>≥ 20% omissions</b> and <b>≥ 5% commissions</b>. Then find where the budget breaks. <a href="#" class="hintlink" data-hint="Try omissions 20–30% with commissions 5–8%; the delivered ratio stays lopsided.">hint</a> <span class="status"></span></div>
+    <div class="challenge" id="chal8"><b>The two-roads challenge.</b> Land the operating point on the same spot by two different roads—once leaning on omission errors, once on commission errors. <a href="#" class="hintlink" data-hint="Park the dot somewhere and note the ratio, then rebuild that same ratio leaning on the other slider.">hint</a> <span class="status"></span></div>
+    <p id="fdTwoRoads" hidden>Two roads, same coordinates: starving the appropriate side moves the point the same direction as feeding the problem side, because the model runs on the <b>ratio</b> of the two delivered rates—raise or lower either one and you can land anywhere on the line.</p>
+    <p id="fdPunch" hidden><b>Kronfli et al. land in the same place:</b> keep the appropriate response the better deal. No plan runs at 100% fidelity, and it doesn't have to: errors are survivable while the delivered ratio stays lopsided. Hold it near <b>10:1</b> and predicted problem behavior stays around 10% or less.</p>
+  </div>
+  <p><b>The habit, in one line:</b> payoffs move <b>position</b> (this chapter), discriminability moves <b>slope</b> (Chapter 5), effort and context move <b>height</b> (the extra-credit files, and Jay's effort toggle next). Read a matching plot that way and it works like an instrument panel:</p>
+  <div id="schemaFig" style="margin:10px 0"></div>
+  <details class="sidedoor">
+    <summary>Extra credit · NFL coaches obey the law too—but game situations move only ONE parameter. Which? (Critchfield, Meeks, &amp; Stilling, 2014)</summary>
+    <div class="inner">
+  <div class="card">
+    <p>No laboratory at all: an entire NFL season, where <b style="color:var(--s1)">passing</b> and <b style="color:var(--s2)">rushing</b> are the two responses and yards are the smiles. Game situations moved <b>bias only, never sensitivity</b>—a large, statistically reliable effect on bias, and none on sensitivity. Pick a situation and watch what moves:</p>
+    <div id="cmsChips"></div>
+    <div id="cmsPlot" style="margin-top:8px"></div>
+    <div id="cmsLadder" style="margin-top:14px"></div>
+    <p id="cmsNote" style="margin-top:8px"></p>
+  </div>
+    </div>
+  </details>
+  <div class="continue-row">
+    <button class="continue" id="contS2" data-open="ch6" disabled>Back to Jay →</button>
+    <a href="#" class="skiplink" data-skip="ch6">skip</a>
+  </div>
+  </div>
+
+</section>
+
+<!-- ============================ CH 6 ============================ -->
+<section class="chapter" id="ch6">
+  <h2>7 · Back to Jay: winning the matching game</h2>
+  <div class="page">
+  <p>Now switch chairs: you set the contingencies, and the simulated client below allocates behavior by the matching equation (<i>s</i> = 0.8), just like the children in Borrero et al. (2010). Skin-picking is dramatic, so it recruits attention fast and every time; appropriate bids are quiet and easy to miss.</p>
+  <p>One rule from real practice makes this hard: <b>skin-picking can't go on extinction.</b> It isn't safe to ignore, so attention for it has a floor.</p>
+  <p class="footnote">Credentialing again: BCBAs® must "design and evaluate differential reinforcement procedures with and without extinction" (<a href="https://www.bacb.com/wp-content/uploads/2022/01/BCBA-6th-Edition-Test-Content-Outline-240903-a.pdf" target="_blank" rel="noopener">G.2</a>), and RBTs® must "implement differential reinforcement procedures" (<a href="https://www.bacb.com/wp-content/uploads/2023/12/RBT-3rd-Edition-Test-Content-Outline-240903-a.pdf" target="_blank" rel="noopener">D.3</a>). The matching law is the principle underneath: differential reinforcement shifts behavior along the matching plot, with or without extinction.</p>
+  <div class="continue-row"><button class="continue" data-pnext>Do the math first →</button></div>
+  </div>
+  <div class="page">
+  <p>Before the sliders, do the math a session note hands you. In one observed hour: <b style="color:var(--s2)">skin-picking 45 times</b>, <b style="color:var(--s1)">appropriate bids 15 times</b>—a 3:1 behavior ratio, so bids are 25% of Jay's responding. Skin-picking drew attention <b>9 times</b>.</p>
+  <div class="card" style="background:var(--accent-bg)">
+    <p class="kicker" style="margin-bottom:4px">worked example</p>
+    <p style="margin:4px 0">Tantrums 30/hr, requests 10/hr → behavior 3:1. Tantrum attention: 6/hr. Matching ⇒ attention must also run 3:1 ⇒ requests earn 6 ÷ 3 = <b>2/hr</b>.</p>
+  </div>
+  <div class="card">
+    <p style="margin-top:2px"><b>1 · Interpret.</b> If Jay's allocation is matching, how much attention per hour are the bids earning?</p>
+    <div class="mc" id="mc1">
+      <button class="action" data-v="1">1/hr</button>
+      <button class="action" data-v="3">3/hr</button>
+      <button class="action" data-v="9">9/hr</button>
+      <button class="action" data-v="27">27/hr</button>
+    </div>
+    <p class="readout" id="mc1fb" style="margin:8px 4px 0"></p>
+    <div id="mcQ2" hidden>
+      <p style="margin-top:14px"><b>2 · Prescribe.</b> Attention for skin-picking can't safely go below 9/hr. For bids to take <b>80%</b> of responding with matching intact, how much attention must they earn?</p>
+      <div class="mc" id="mc2">
+        <button class="action" data-v="9">9/hr</button>
+        <button class="action" data-v="18">18/hr</button>
+        <button class="action" data-v="27">27/hr</button>
+        <button class="action" data-v="36">36/hr</button>
+      </div>
+      <p class="readout" id="mc2fb" style="margin:8px 4px 0"></p>
+    </div>
+  </div>
+  <p id="mcPunch" hidden>That's item B.23 in action: you read response allocation to infer reinforcement, then ran the equation backward to prescribe a dose. The sliders are next—same math, live.</p>
+  <div class="continue-row"><button class="continue" id="cont6a" data-pnext disabled>Hand me the sliders →</button></div>
+  </div>
+  <div class="page">
+  <p>Start with one dimension: <b>rate</b>—how often attention follows each behavior. One catch from real practice: you have at most <b>60 deliverable attention events per hour</b>, so raising one side costs the other.</p>
+  <div class="card">
+    <div class="ctl"><label for="aggR">attention following <b style="color:var(--s2)">skin-picking</b> (per hr)</label><input type="range" id="aggR" min="0" max="60" step="1" value="40"><output id="aggROut">40</output></div>
+    <div class="ctl"><label for="mandR">attention following <b style="color:var(--s1)">appropriate bids</b> (per hr)</label><input type="range" id="mandR" min="1" max="60" step="1" value="8"><output id="mandROut">8</output></div>
+    <div id="ch6adv" hidden>
+      <p class="footnote" style="margin:10px 0 2px">Rate isn't the only dimension of reinforcement. Each control below is one more, from Neef et al.'s (1992, 1994) work:</p>
+      <div class="ctl"><label for="qual">quality of bid attention</label><input type="range" id="qual" min="0.5" max="1.5" step="0.05" value="0.7"><output id="qualOut">brief</output></div>
+      <div class="ctl"><label for="delay">delay to bid attention (s)</label><input type="range" id="delay" min="0" max="30" step="1" value="15"><output id="delayOut">15 s</output></div>
+      <div class="ctl"><label>bid response effort</label>
+        <div class="seg" id="effortSeg"><button data-v="hard" class="sel">effortful (untrained)</button><button data-v="easy">easy (FCT-trained)</button></div>
+        <span></span>
+      </div>
+    </div>
+    <div id="ch6meter" style="margin-top:16px"></div>
+    <p class="readout" id="ch6readout" style="margin:8px 4px 0"></p>
+    <p class="readout" id="floorNote" hidden style="margin:6px 4px 0"></p>
+    <p id="ch6stageRow" style="text-align:center;margin:12px 0 2px"><button class="action primary" id="ch6stageBtn">Now add quality, delay, and effort →</button></p>
+    <div class="predbox" id="predStageBox" hidden><b>Before they unlock—predict:</b> adding a 15-second delay to bid attention will…
+      <div class="mc" id="predStage">
+        <button class="action" data-v="hurt">Hurt the bids</button>
+        <button class="action" data-v="help">Help the bids</button>
+        <button class="action" data-v="none">Do nothing</button>
+      </div>
+      <p class="readout" id="predStageFb" style="margin:6px 0 0"></p>
+    </div>
+  </div>
+  <div class="challenge" id="chal6" hidden><b>The DRA challenge.</b> Get appropriate bids above <b>80%</b> of Jay's responding—with skin-picking still drawing attention at least 10 times an hour. <a href="#" class="hintlink" data-hint="Rate alone stalls under the budget—raise quality, cut the delay to 0, and make bidding easy.">hint</a> <span class="status"></span></div>
+  <div id="ch6punch" hidden>
+    <p><b>That's differential reinforcement of alternative behavior without extinction</b> (Athens &amp; Vollmer, 2010). You never ignored skin-picking; you made bidding <i>win the matching game</i>—richer, faster, warmer attention for a cheaper response. Each slider is a reinforcer dimension from Neef et al. (1992, 1994), and the effort toggle is Reed &amp; Martens (2008).</p>
+    <p>Treat problem behavior as a competitor to out-recruit rather than a response to eliminate. The equation checks whether your terms can win.</p>
+  </div>
+  <div class="continue-row"><button class="continue" id="cont6" data-open="ch7" disabled>Wrap up →</button>
+  <a href="#" class="skiplink" data-skip="ch7">skip</a></div>
+  </div>
+
+</section>
+
+<!-- ============================ CH 7 ============================ -->
+<section class="chapter" id="ch7">
+  <h2>8 · What to take back to work</h2>
+  <div class="page">
+  <p><b>One more client before you go.</b> Ari is nine. In an observed hour: <b style="color:var(--s2)">disruption 24 times</b>, <b style="color:var(--s1)">break requests 8 times</b>; disruption produced escape (a break) <b>6 times</b>. Different behavior, different reinforcer—same law.</p>
+  <div class="card">
+    <p style="margin-top:2px"><b>1 · Terms.</b> In the matching equation for Ari, R₁ (paired with B₁ = disruption) is:</p>
+    <div class="mc" id="ta1">
+      <button class="action" data-v="a">Breaks that followed disruption</button>
+      <button class="action" data-v="b">Disruptions per hour</button>
+      <button class="action" data-v="c">Breaks that followed requests</button>
+      <button class="action" data-v="d">All breaks combined</button>
+    </div>
+    <p class="readout" id="ta1fb"></p>
+    <p style="margin-top:14px"><b>2 · Read the plot.</b> A client's fitted line:</p>
+    <div id="ta2plot"></div>
+    <div class="mc" id="ta2">
+      <button class="action" data-v="a">Undermatching with a bias toward B₁</button>
+      <button class="action" data-v="b">Strict matching, no bias</button>
+      <button class="action" data-v="c">Undermatching with a bias toward B₂</button>
+      <button class="action" data-v="d">Undermatching, no bias</button>
+    </div>
+    <p class="readout" id="ta2fb"></p>
+    <p style="margin-top:14px"><b>3 · Diagnose.</b> Ari seems “insensitive” to your new break schedule. First question to ask:</p>
+    <div class="mc" id="ta3">
+      <button class="action" data-v="a">Are the contingencies discriminable to Ari?</button>
+      <button class="action" data-v="b">Is the reinforcer large enough?</button>
+      <button class="action" data-v="c">Is Ari's s just low?</button>
+    </div>
+    <p class="readout" id="ta3fb"></p>
+    <p style="margin-top:14px"><b>4 · Prescribe.</b> <span id="ta4prompt"></span></p>
+    <div class="mc" id="ta4"></div>
+    <p class="readout" id="ta4fb"></p>
+    <p style="margin-top:14px"><b>5 · The fit.</b> Another client's GME fit returns R² = .32. That licenses you to conclude:</p>
+    <div class="mc" id="ta5">
+      <button class="action" data-v="a">Not much—two-thirds of the variance is elsewhere; look for other variables</button>
+      <button class="action" data-v="b">Behavior tracked reinforcement well</button>
+      <button class="action" data-v="c">Sensitivity is low</button>
+    </div>
+    <p class="readout" id="ta5fb"></p>
+    <p class="paramline readout" id="taScore" hidden></p>
+    <p style="text-align:center"><button class="action" id="taRetry" hidden>↻ Try a fresh version of the missed items</button></p>
+  </div>
+  <div class="continue-row"><button class="continue" id="cont7a" data-pnext disabled>What to take back to work →</button></div>
+  </div>
+  <div class="page">
+  <p>Five takeaways—each one asks you first.</p>
+  <div class="takeaway" data-corr="r">
+    <b>1 · Behavior matches reinforcement, and choice is allocation.</b>
+    <div class="predbox">Relative response rates track…
+      <div class="mc">
+        <button class="action" data-v="w">absolute reinforcement amount</button>
+        <button class="action" data-v="r">relative obtained reinforcement</button>
+        <button class="action" data-v="x">programmed schedules only</button>
+      </div>
+    </div>
+    <p class="ta-body">Relative response rates track relative obtained reinforcement—in pigeons, in your sixty seconds with Jay, in skin-picking vs. appropriate bids (Herrnstein, 1961; Borrero et al., 2010).</p>
+  </div>
+  <div class="takeaway" data-corr="r">
+    <b>2 · s and b are clinical quantities.</b>
+    <div class="predbox">Bias (log b) captures…
+      <div class="mc">
+        <button class="action" data-v="w">how fast behavior tracks reinforcement</button>
+        <button class="action" data-v="r">standing preference the reinforcement rates can't explain</button>
+        <button class="action" data-v="x">measurement error</button>
+      </div>
+    </div>
+    <p class="ta-body">Sensitivity says how responsive allocation is to your programmed contingencies; bias says what non-rate variables (effort, quality, preference) are tilting the field (Baum, 1974; Reed &amp; Kaplan, 2011).</p>
+  </div>
+  <div class="takeaway" data-corr="r">
+    <b>3 · Sensitivity is engineerable.</b>
+    <div class="predbox">A learner seems insensitive to your program. First check…
+      <div class="mc">
+        <button class="action" data-v="w">whether the reinforcer is strong enough</button>
+        <button class="action" data-v="r">whether the contingencies are discriminable</button>
+        <button class="action" data-v="x">whether s is fixed for this learner</button>
+      </div>
+    </div>
+    <p class="ta-body">Indiscriminable contingencies produce “insensitive” learners. Make reinforcement discriminable before concluding it doesn't work (Madden &amp; Perone, 1999).</p>
+  </div>
+  <div class="takeaway" data-corr="r">
+    <b>4 · Fidelity is about ratios—and your attention obeys the law too.</b>
+    <div class="predbox">What most protects a DRA plan against integrity errors?
+      <div class="mc">
+        <button class="action" data-v="w">perfect implementation</button>
+        <button class="action" data-v="r">a delivered reinforcement ratio that strongly favors appropriate behavior</button>
+        <button class="action" data-v="x">eliminating commission errors only</button>
+      </div>
+    </div>
+    <p class="ta-body">Omission and commission errors are survivable while the delivered ratio still strongly favors appropriate behavior, and costly when they erode it (Kronfli et al., 2021; Vollmer et al., 2020). Remember Round 1: nobody chooses to reinforce skin-picking; allocation drifts there.</p>
+  </div>
+  <div class="takeaway" data-corr="r">
+    <b>5 · DRA is applied matching, and you need the logic, not the algebra.</b>
+    <div class="predbox">To beat problem behavior without extinction, you must…
+      <div class="mc">
+        <button class="action" data-v="w">wait it out</button>
+        <button class="action" data-v="r">out-compete it on rate, quality, immediacy, and effort</button>
+        <button class="action" data-v="x">block the response</button>
+      </div>
+    </div>
+    <p class="ta-body">Out-compete problem behavior on rate, quality, immediacy, and effort rather than extinguishing it (Athens &amp; Vollmer, 2010; Neef et al., 1992)—and let the equation check whether your terms can win (Critchfield &amp; Reed, 2009).</p>
+  </div>
+  <div id="schemaFig2" style="margin:14px 0"></div>
+  <p class="paramline readout" id="evidence"></p>
+  <p style="margin-top:18px"><button class="action" id="jobAidBtn">⬇ One-page job aid</button> <button class="action" id="csvBtn">⬇ Session data (CSV)</button> <span class="footnote">Includes your full question-by-question response log—every attempt, right and wrong—so a supervisee can show a supervisor the path to mastery. The operant data re-fit in Excel per Reed (2009).</span></p>
+  <div class="continue-row"><button class="continue" data-pnext>The fine print →</button></div>
+  </div>
+  <div class="page">
+  <h3>What's simplified here (fidelity ledger)</h3>
+  <ul class="footnote">
+    <li>Jay is fictional and “smiles” stand in for points; the schedules, changeover delay, and analyses follow the lab procedures (Klapes et al., 2020), compressed from eleven conc RI RI pairs over ~37 min to two rounds of 60/45 s. One visible departure: our changeover delay locks both buttons for 1.5 s, where the lab COD lets responding continue and merely withholds reinforcement after a switch.</li>
+    <li>The “digital twin” extrapolates a GME responder (s ≈ 0.67, your observed bias)—a model of you, not a measurement of you—and the fitted line in Ch. 3 mixes both.</li>
+    <li>Ch. 5 simulates the Davison–Jenkins (1985) discriminability model with d chosen to reproduce Madden &amp; Perone's (1999) qualitative result; their study had 3 participants, months of sessions, and stability criteria.</li>
+    <li>Jay in Ch. 7 is a GME agent with fixed s = 0.8 and textbook parameter mappings (hyperbolic delay discounting, effort → bias); real clients require real functional assessment.</li>
+    <li>Ch. 6's case-file parameters are the published fitted values (Reed &amp; Martens, 2008; Critchfield et al., 2014; Kronfli et al., 2021); values read from figures (NFL situations; dyad coordinates) are approximate.</li>
+    <li>The fidelity sandbox predicts allocation from Kronfli et al.'s pooled fitted function with fixed baseline rates and a static problem-episode rate—a theoretical demonstration of the relative-rate principle, not a clinical calculator.</li>
+    <li>Browser timing is ~±10 ms; no stability criteria were applied to your data.</li>
+    <li>Accessibility: chapters are slides (arrow keys move between visited chapters; reduced motion honored); a live region announces rounds, smiles, and chapter changes; every chart carries a text description, and its numbers appear in visible tables and readouts. The rounds are pointer-driven by design (pointer travel is the changeover cost), so screen-reader users reach every concept via the skip paths and the digital twin—a real trade-off, disclosed.</li>
+  </ul>
+
+  <h3>Sources</h3>
+  <div class="refs">
+    <p>Athens, E. S., &amp; Vollmer, T. R. (2010). An investigation of differential reinforcement of alternative behavior without extinction. <i>JABA, 43</i>, 569–589.</p>
+    <p>Baum, W. M. (1974). On two types of deviation from the matching law: Bias and undermatching. <i>JEAB, 22</i>, 231–242.</p>
+    <p>Borrero, C. S. W., et al. (2010). Concurrent reinforcement schedules for problem behavior and appropriate behavior. <i>JEAB, 93</i>, 455–469.</p>
+    <p>Critchfield, T. S., Meeks, E., &amp; Stilling, S. T. (2014). Explanatory flexibility of the matching law: Situational bias interactions in football play selection. <i>The Psychological Record, 64</i>, 371–380.</p>
+    <p>Critchfield, T. S., &amp; Reed, D. D. (2009). What are we doing when we translate from quantitative models? <i>The Behavior Analyst, 32</i>, 339–362.</p>
+    <p>Davison, M., &amp; Jenkins, P. E. (1985). Stimulus discriminability, contingency discriminability, and schedule performance. <i>Animal Learning &amp; Behavior, 13</i>, 77–84.</p>
+    <p>Herrnstein, R. J. (1961). Relative and absolute strength of response as a function of frequency of reinforcement. <i>JEAB, 4</i>, 267–272.</p>
+    <p>Klapes, B., Calvin, O. L., &amp; McDowell, J. J (2020). A discriminated rapid-acquisition laboratory procedure for human continuous choice. <i>JEAB, 114</i>, 1–18.</p>
+    <p>Kollins, S. H., Newland, M. C., &amp; Critchfield, T. S. (1997). Human sensitivity to reinforcement in operant choice: How much do consequences matter? <i>Psychonomic Bulletin &amp; Review, 4</i>, 208–220.</p>
+    <p>Kronfli, F. R., Lloveras, L. A., &amp; Vollmer, T. R. (2021). Applications of the matching law to observe shifts in problem behavior: A proof-of-concept study. <i>Behavioral Interventions, 36</i>, 764–777.</p>
+    <p>Madden, G. J., &amp; Perone, M. (1999). Human sensitivity to concurrent schedules of reinforcement: Effects of observing schedule-correlated stimuli. <i>JEAB, 71</i>, 303–318.</p>
+    <p>Neef, N. A., Mace, F. C., Shea, M. C., &amp; Shade, D. (1992). Effects of reinforcer rate and reinforcer quality on time allocation. <i>JABA, 25</i>, 691–699.</p>
+    <p>Reed, D. D. (2009). Using Microsoft Office Excel 2007 to conduct generalized matching analyses. <i>JABA, 42</i>, 867–875.</p>
+    <p>Reed, D. D., &amp; Kaplan, B. A. (2011). The matching law: A tutorial for practitioners. <i>Behavior Analysis in Practice, 4</i>(2), 15–24.</p>
+    <p>Reed, D. D., &amp; Martens, B. K. (2008). Sensitivity and bias under conditions of equal and unequal academic difficulty. <i>JABA, 41</i>, 39–52.</p>
+    <p>Reed, D. D., Critchfield, T. S., &amp; Martens, B. K. (2006). The generalized matching law in elite sport competition: Football play calling as operant choice. <i>JABA, 39</i>, 281–297.</p>
+    <p>Stilling, S. T., &amp; Critchfield, T. S. (2010). The matching relation and situation-specific bias modulation in professional football play selection. <i>JEAB, 93</i>, 435–452.</p>
+    <p>Vollmer, T. R., Peters, K. P., Kronfli, F. R., Lloveras, L. A., &amp; Ibañez, V. F. (2020). On the definition of differential reinforcement of alternative behavior. <i>JABA, 53</i>, 1299–1303.</p>
+  </div>
+  <p class="footnote" style="margin-top:22px">Prototype for the <i>Behavior Analysis in Practice</i> special collection “Beyond the Static Article.” Single file, no dependencies, no data collection. © Derek D. Reed—draft, not for distribution.</p>
+  </div>
+
+</section>
+
+</main>
+<script>
+"use strict";
+/* ============================== utilities ============================== */
+const $ = (sel, el=document) => el.querySelector(sel);
+const $$ = (sel, el=document) => [...el.querySelectorAll(sel)];
+const log10 = x => Math.log(x) / Math.LN10;
+const expRand = mean => -mean * Math.log(1 - Math.random());
+const gauss = sd => sd * (Math.random()+Math.random()+Math.random()+Math.random()+Math.random()+Math.random()-3) / Math.sqrt(0.5); // ~N(0,sd)
+const fmt = (x, d=2) => (x==null || !isFinite(x)) ? "—" : x.toFixed(d);
+const pct = x => Math.round(x*100) + "%";
+function ols(xs, ys){
+  const n = xs.length;
+  const mx = xs.reduce((a,b)=>a+b,0)/n, my = ys.reduce((a,b)=>a+b,0)/n;
+  let sxy=0, sxx=0, syy=0;
+  for(let i=0;i<n;i++){ sxy+=(xs[i]-mx)*(ys[i]-my); sxx+=(xs[i]-mx)**2; syy+=(ys[i]-my)**2; }
+  const slope = sxy/sxx, intercept = my - slope*mx;
+  const r2 = syy===0 ? 1 : (sxy*sxy)/(sxx*syy);
+  return {slope, intercept, r2, n};
+}
+
+/* store for everything the reader generates */
+const store = { rounds: [], conditions: [] };  // conditions: {x, y, src, label} in log10 units
+store.pred = {};                     // predictions by key
+store.learn = { mcFirst:{}, taFirst:{}, predHits:0, predTotal:0, challenges:0 };
+store.responses = [];                // raw log of every instructional response, incl. incorrect attempts
+store.t0 = Date.now();
+function logResp(item, response, correct){   // correct: true/false, or null for predictions
+  store.responses.push({ t: Math.round((Date.now() - store.t0)/1000), item, response: String(response).replace(/\s+/g," ").trim(), correct });
+}
+
+/* prediction widget: pick one, no right/wrong at selection time */
+function wirePred(boxId, key, onDone){
+  $$("#"+boxId+" button").forEach(b=>b.addEventListener("click", ()=>{
+    if(store.pred[key] != null) return;
+    store.pred[key] = b.dataset.v;
+    logResp("prediction_"+key, b.textContent, null);
+    b.classList.add("chosen");
+    $$("#"+boxId+" button").forEach(x=>{ if(x!==b) x.disabled = true; });
+    onDone && onDone(b.dataset.v);
+  }));
+}
+/* check question: retries allowed, wrong answers flash but stay live; first attempt recorded */
+function wireCheck(boxId, fbId, correctV, rightMsg, hintFn, onRight, learnKey){
+  $$("#"+boxId+" button").forEach(b=>b.addEventListener("click", ()=>{
+    const box = $("#"+boxId);
+    if(box.dataset.done) return;
+    const first = !box.dataset.tried; box.dataset.tried = "1";
+    logResp(learnKey || boxId, b.textContent, b.dataset.v === correctV);
+    if(b.dataset.v === correctV){
+      box.dataset.done = "1"; b.classList.add("right");
+      $$("#"+boxId+" button").forEach(x=>{ if(x!==b) x.disabled = true; });
+      if(learnKey){ store.learn.mcFirst[learnKey] = first; }
+      $("#"+fbId).innerHTML = rightMsg;
+      announce("Correct. " + $("#"+fbId).textContent);
+      updateEvidence();
+      onRight && onRight();
+    } else {
+      b.classList.add("wrong"); setTimeout(()=>b.classList.remove("wrong"), 900);
+      $("#"+fbId).innerHTML = hintFn(b.dataset.v);
+      announce("Not yet. " + $("#"+fbId).textContent);
+    }
+  }));
+}
+function updateEvidence(){
+  const el = $("#evidence"); if(!el) return;
+  const mcs = Object.values(store.learn.mcFirst);
+  const tas = Object.values(store.learn.taFirst);
+  const parts = [];
+  if(tas.length) parts.push(`final check: ${tas.filter(Boolean).length}/${tas.length} first attempt`);
+  if(mcs.length) parts.push(`practice questions: ${mcs.filter(Boolean).length}/${mcs.length} first attempt`);
+  if(store.learn.predTotal) parts.push(`predictions matched: ${store.learn.predHits}/${store.learn.predTotal}`);
+  parts.push(`challenges completed: ${store.learn.challenges}`);
+  el.innerHTML = "<b>Your session, as evidence:</b> " + parts.join(" · ") + ".";
+}
+
+/* ---------- navigation: pages within chapters, sliding right to left ---------- */
+const CH_ORDER = ["ch0","ch1","ch2","ch3","chM","ch4","ch5","chS","ch6","ch7"];
+const CH_LABEL = {ch0:"Start", ch1:"Chapter 1", ch2:"Chapter 2", ch3:"Chapter 3", chM:"Chapter 3½", ch4:"Chapter 4", ch5:"Chapter 5", chS:"Chapter 6", ch6:"Chapter 7", ch7:"Chapter 8"};
+const REVIEWER = !!new URLSearchParams(location.search).get("reviewer");
+const SLIDES = !REVIEWER;
+const PAGES = [];
+CH_ORDER.forEach(id=>{
+  const sec = document.getElementById(id);
+  const pages = $$(".page", sec);
+  pages.forEach((el,i)=>PAGES.push({secId:id, sec, el, pi:i, pn:pages.length}));
+});
+let cur = 0;
+const visited = new Set([0]);
+function announce(msg){ $("#srLive").textContent = msg; }
+function initChapter(sec){
+  if(!sec.dataset.inited){
+    sec.dataset.inited = "1";
+    sec.classList.add("open");
+    sec.dispatchEvent(new CustomEvent("chapter-open"));
+  }
+}
+function navLabel(i){
+  const p = PAGES[i];
+  return p.pn > 1 ? `${CH_LABEL[p.secId]} · page ${p.pi+1} of ${p.pn}` : CH_LABEL[p.secId];
+}
+function navLabelShort(i){
+  const p = PAGES[i];
+  const ch = CH_LABEL[p.secId].replace("Chapter ", "Ch ");
+  return p.pn > 1 ? `${ch} · ${p.pi+1} of ${p.pn}` : ch;
+}
+function updateNav(){
+  $("#navPos").innerHTML = `<span class="lbl-long">${navLabel(cur)}</span><span class="lbl-short">${navLabelShort(cur)}</span>`;
+  $("#navBarFill").style.width = (100*(cur+1)/PAGES.length) + "%";
+  $("#navPrev").disabled = cur === 0;
+  $("#navNext").disabled = !visited.has(cur+1);
+}
+function showPage(i){
+  if(i < 0 || i >= PAGES.length) return;
+  const p = PAGES[i], old = PAGES[cur];
+  initChapter(p.sec);
+  visited.add(i);
+  if(!SLIDES){ p.el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const show = () => {
+    old.el.classList.remove("pcur","pexit");
+    if(old.sec !== p.sec) old.sec.classList.remove("current");
+    p.sec.classList.add("current");
+    p.el.classList.add("pcur");
+    cur = i;
+    updateNav();
+    window.scrollTo({top:0});
+    if(p.pi === 0){
+      const h = p.sec.querySelector("h1,h2");
+      if(h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); }
+    } else {
+      p.el.setAttribute("tabindex","-1");
+      p.el.focus({preventScroll:true});
+    }
+    announce(`Now on ${navLabel(i)}.`);
+  };
+  if(reduce || i === cur){ show(); }
+  else { old.el.classList.add("pexit"); setTimeout(show, 210); }
+}
+function openChapter(id){
+  const idx = PAGES.findIndex(p=>p.secId===id);
+  if(idx >= 0) showPage(idx);
+}
+document.addEventListener("click", e => {
+  const h = e.target.closest(".hintlink");
+  if(h){ e.preventDefault(); h.outerHTML = `<em class="footnote">${h.dataset.hint}</em>`; return; }
+  const n = e.target.closest("[data-pnext]");
+  if(n && !n.disabled){ showPage(cur+1); return; }
+  const b = e.target.closest("[data-open]");
+  if(b && !b.disabled){ openChapter(b.dataset.open); return; }
+  const s = e.target.closest("[data-skip]");
+  if(s){ e.preventDefault(); openChapter(s.dataset.skip); }
+});
+$("#navPrev").addEventListener("click", ()=>{ if(cur>0) showPage(cur-1); });
+$("#navNext").addEventListener("click", ()=>{ if(visited.has(cur+1)) showPage(cur+1); });
+document.addEventListener("keydown", e => {
+  if(!SLIDES) return;
+  const t = e.target;
+  if(t && (t.tagName==="INPUT" || t.tagName==="TEXTAREA" || t.tagName==="SELECT" || t.tagName==="BUTTON")) return;
+  if(e.key === "ArrowLeft"){ $("#navPrev").click(); }
+  if(e.key === "ArrowRight"){ $("#navNext").click(); }
+});
+/* glossary drawer */
+$("#glossBtn").addEventListener("click", ()=>{
+  const open = $("#glossPanel").hidden;
+  $("#glossPanel").hidden = !open;
+  $("#glossBtn").setAttribute("aria-expanded", String(open));
+  if(open) announce("Glossary opened.");
+});
+$("#glossClose").addEventListener("click", ()=>{
+  $("#glossPanel").hidden = true;
+  $("#glossBtn").setAttribute("aria-expanded", "false");
+});
+/* theme toggle: light / dark */
+const themeBtn = $("#themeBtn");
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  themeBtn.textContent = t === "dark" ? "☀" : "☾";
+  themeBtn.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+}
+applyTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+themeBtn.addEventListener("click", ()=>applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+if(SLIDES){
+  document.body.classList.add("slides");
+  $("#slideNav").hidden = false;
+  const p0 = PAGES[0];
+  initChapter(p0.sec);
+  p0.sec.classList.add("current");
+  p0.el.classList.add("pcur");
+  updateNav();
+}
+
+/* ============================== operant task ============================== */
+class RIGame {
+  /* opts: ri:[s,s], dur (s), cod (s), onEnd(stats) */
+  constructor(root, opts){
+    this.root = root; this.o = opts;
+    root.innerHTML = `
+      <div class="hud">
+        <span class="points" aria-live="polite">0 smiles</span>
+        <span class="footnote timeleft">${opts.dur}s</span>
+      </div>
+      <div class="smilerow" aria-hidden="true"></div>
+      <div class="timerbar"><div></div></div>
+      <div class="keys">
+        <div class="keycol"><button class="opkey lit2" data-side="0" disabled>BEHAVIOR 1</button><div class="keypts" style="color:var(--s2)">0 smiles</div></div>
+        <div class="keycol"><button class="opkey lit1" data-side="1" disabled>BEHAVIOR 2</button><div class="keypts" style="color:var(--s1)">0 smiles</div></div>
+      </div>
+      <div class="cod-note"></div>
+      <p style="margin-bottom:0"><button class="action primary startbtn">▶ Start the ${opts.dur}-second round</button></p>`;
+    this.ptsEl = $(".points", root); this.barEl = $(".timerbar > div", root);
+    this.smileEl = $(".smilerow", root);
+    this.timeEl = $(".timeleft", root); this.codEl = $(".cod-note", root);
+    this.keys = $$(".opkey", root);
+    this.kpEls = $$(".keypts", root);
+    $(".startbtn", root).addEventListener("click", ()=>this.start());
+    this.keys.forEach(k => k.addEventListener("pointerdown", e => { e.preventDefault(); this.press(+k.dataset.side); }));
+    this.running = false;
+    this.pressT = [null, null];
+  }
+  start(){
+    if(this.running) return;
+    this.running = true;
+    $(".startbtn", this.root).hidden = true;
+    this.keys.forEach(k=>k.disabled=false);
+    this.t0 = performance.now();
+    this.b = [0,0]; this.r = [0,0]; this.events = [];
+    this.avail = [false,false]; this.lastSide = null; this.switchAt = -1e9; this.changeovers = 0;
+    this.nextAvail = [this.t0 + expRand(this.o.ri[0]*1000), this.t0 + expRand(this.o.ri[1]*1000)];
+    this.kpEls.forEach(el=>el.textContent="0 smiles");
+    this.smileEl.innerHTML = "";
+    this.codEl.textContent = "";
+    announce(`Round started: ${this.o.dur} seconds. Click or tap Behavior 1 and Behavior 2 to earn smiles.`);
+    this.tick = setInterval(()=>this.update(), 60);
+  }
+  update(){
+    const now = performance.now(), el = now - this.t0, left = this.o.dur*1000 - el;
+    for(let i=0;i<2;i++) if(!this.avail[i] && now >= this.nextAvail[i]) this.avail[i]=true;
+    this.barEl.style.width = Math.max(0, 100*left/(this.o.dur*1000)) + "%";
+    this.timeEl.textContent = Math.max(0, Math.ceil(left/1000)) + "s";
+    if(left <= 0) this.end();
+  }
+  press(side){
+    if(!this.running || this.keys[side].disabled) return;
+    const k = this.keys[side];                    // visual press for keyboard responses (:active only fires on pointer)
+    k.classList.add("pressed");
+    clearTimeout(this.pressT[side]);
+    this.pressT[side] = setTimeout(()=>k.classList.remove("pressed"), 90);
+    const now = performance.now();
+    if(this.lastSide !== null && side !== this.lastSide){
+      this.switchAt = now; this.changeovers++;
+      // changeover delay: both buttons grey out and lock until it elapses
+      this.keys.forEach(k=>k.disabled = true);
+      this.codEl.textContent = `changeover delay—buttons locked for ${this.o.cod} s`;
+      clearTimeout(this.codT);
+      this.codT = setTimeout(()=>{
+        if(this.running){
+          this.keys.forEach(k=>k.disabled = false);
+          this.codEl.textContent = "";
+        }
+      }, this.o.cod*1000);
+    }
+    this.lastSide = side;
+    this.b[side]++;
+    this.events.push({t: Math.round(now - this.t0), side, reinforced: 0});
+    const inCOD = (now - this.switchAt) < this.o.cod*1000;
+    if(this.avail[side] && !inCOD){
+      this.avail[side] = false;
+      this.nextAvail[side] = now + expRand(this.o.ri[side]*1000);
+      this.r[side]++;
+      this.events[this.events.length-1].reinforced = 1;
+      const total = this.r[0]+this.r[1];
+      this.ptsEl.textContent = total + (total===1 ? " smile" : " smiles");
+      this.kpEls[side].textContent = this.r[side] + (this.r[side]===1 ? " smile" : " smiles");
+      this.smileEl.insertAdjacentHTML("beforeend",
+        `<svg viewBox="0 0 20 20" style="color:var(--s${side===0?2:1})"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7" cy="8" r="1.3" fill="currentColor"/><circle cx="13" cy="8" r="1.3" fill="currentColor"/><path d="M6 12.2 Q10 15.8 14 12.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`);
+      announce(`Smile from Behavior ${side+1}. ${total} total.`);
+      this.ptsEl.classList.remove("flash"); void this.ptsEl.offsetWidth; this.ptsEl.classList.add("flash");
+    }
+  }
+  end(){
+    clearInterval(this.tick);
+    clearTimeout(this.codT);
+    this.running = false;
+    this.keys.forEach(k=>k.disabled=true);
+    announce(`Round over: ${this.b[0]} responses to Behavior 1, ${this.b[1]} to Behavior 2, ${this.r[0]+this.r[1]} smiles earned. Results follow.`);
+    this.o.onEnd({b:[...this.b], r:[...this.r], events:this.events, changeovers:this.changeovers, dur:this.o.dur, ri:[...this.o.ri]});
+  }
+}
+
+/* ============================== SVG helpers ============================== */
+function svgOpen(w,h,alt){ return `<svg class="viz" viewBox="0 0 ${w} ${h}" role="img"${alt?` aria-label="${alt}"`:""}>`; }
+function scaleFactory(d0,d1,r0,r1){ return v => r0 + (v-d0)/(d1-d0)*(r1-r0); }
+
+/* paired proportion bars for ch1 */
+function renderPropBars(el, stats){
+  const pB = stats.b[0]/(stats.b[0]+stats.b[1]);
+  const pR = stats.r[0]/(stats.r[0]+stats.r[1]);
+  const W=640, H=190, x0=180, x1=W-30, bh=34;
+  const sx = scaleFactory(0,1,x0,x1);
+  let s = svgOpen(W,H, `Paired bars: ${pct(pB)} of responding went to Behavior 1; ${pct(pR)} of smiles came from Behavior 1.`);
+  // grid at 0,25,50,75,100
+  [0,.25,.5,.75,1].forEach(v=>{
+    s += `<line x1="${sx(v)}" y1="30" x2="${sx(v)}" y2="${H-36}" stroke="var(--grid)" stroke-width="1"/>`;
+    s += `<text class="tick-label" x="${sx(v)}" y="${H-20}" text-anchor="middle">${Math.round(v*100)}%</text>`;
+  });
+  const row = (y, label, p) => {
+    s += `<text class="plain-label" x="${x0-12}" y="${y+bh/2+4}" text-anchor="end">${label}</text>`;
+    s += `<rect x="${x0}" y="${y}" width="${Math.max(2,(sx(p)-x0))}" height="${bh}" rx="4" fill="var(--s2)"/>`;
+    s += `<rect x="${sx(p)+2}" y="${y}" width="${Math.max(2,(x1-sx(p)-2))}" height="${bh}" rx="4" fill="var(--s1)"/>`;
+    const inBlue = p >= 0.12;  // at tiny shares the label moves onto the orange bar instead
+    const lx = inBlue ? Math.min(sx(p)-8, x1-40) : sx(p)+10;
+    s += `<text class="direct-label" x="${lx}" y="${y+bh/2+4.5}" text-anchor="${inBlue?"end":"start"}" style="fill:#fff">${Math.round(p*100)}%</text>`;
+  };
+  row(38, "your responses (B)", pB);
+  row(96, "your smiles (R)", pR);
+  s += `<text class="plain-label" x="${x0}" y="24" >share to <tspan style="fill:var(--s2);font-weight:700">Behavior 1</tspan> vs <tspan style="fill:var(--s1);font-weight:700">Behavior 2</tspan></text>`;
+  s += `</svg>`;
+  el.innerHTML = s;
+  return {pB, pR};
+}
+
+/* proportion-proportion plot for ch2 */
+
+/* log-log scatter + optional fit, reusable (ch3 & ch5) */
+function renderLogLog(el, pts, fit, opts={}){
+  const W=640, H=470, m={l:70,r:22,t:18,b:70}, D=1.25;
+  const sx = scaleFactory(-D,D,m.l,W-m.r), sy = scaleFactory(-D,D,H-m.b,m.t);
+  let s = svgOpen(W,H, `Log-log matching plot: ${pts.length} condition points${fit?`; fitted line slope ${fmt(fit.slope)}, intercept ${fmt(fit.intercept)}, R-squared ${fmt(fit.r2)}`:""}.`);
+  [-1,-.5,0,.5,1].forEach(v=>{
+    s += `<line x1="${sx(v)}" y1="${m.t}" x2="${sx(v)}" y2="${H-m.b}" stroke="var(--grid)"/>`;
+    s += `<line x1="${m.l}" y1="${sy(v)}" x2="${W-m.r}" y2="${sy(v)}" stroke="var(--grid)"/>`;
+    s += `<text class="tick-label" x="${sx(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`;
+    s += `<text class="tick-label" x="${m.l-8}" y="${sy(v)+4}" text-anchor="end">${v}</text>`;
+  });
+  s += `<text class="plain-label" x="${sx(-1)}" y="${H-m.b+34}" text-anchor="middle">Behavior 2 paid 10× more</text>`;
+  s += `<text class="plain-label" x="${sx(0)}" y="${H-m.b+34}" text-anchor="middle">equal</text>`;
+  s += `<text class="plain-label" x="${sx(1)}" y="${H-m.b+34}" text-anchor="middle">Behavior 1 paid 10× more</text>`;
+  s += `<line x1="${sx(-D)}" y1="${sy(-D)}" x2="${sx(D)}" y2="${sy(D)}" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+  if(fit){
+    const yv = x => fit.intercept + fit.slope*x;
+    const seg = [];
+    for(let x=-D; x<=D+1e-9; x+=0.05){ const y=yv(x); if(y>=-D && y<=D) seg.push([sx(x),sy(y)]); }
+    if(seg.length>1) s += `<polyline points="${seg.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+    if(opts.slopeLabel){
+      const lx = 0.72*D, ly = Math.max(-D, Math.min(D, fit.intercept + fit.slope*lx));
+      s += `<text class="direct-label" x="${sx(lx)}" y="${sy(ly)-12}" text-anchor="end" style="paint-order:stroke;stroke:var(--surface);stroke-width:4px">${opts.slopeLabel}</text>`;
+    }
+  }
+  pts.forEach(p=>{
+    const you = p.src==="you";
+    const c = you ? "var(--ink)" : "var(--muted)";
+    s += `<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="${you?9:6.5}" fill="${c}" ${you?'':'fill-opacity="0.8"'} stroke="var(--surface)" stroke-width="2"><title>${p.label}: log(R₁/R₂)=${fmt(p.x)}, log(B₁/B₂)=${fmt(p.y)}</title></circle>`;
+  });
+  // direct labels for the legend-equivalent
+  if(opts.legendYou){
+    s += `<circle cx="${m.l+14}" cy="${m.t+10}" r="7" fill="var(--ink)"/><text class="direct-label" x="${m.l+26}" y="${m.t+14}">you</text>`;
+    s += `<circle cx="${m.l+82}" cy="${m.t+10}" r="6" fill="var(--muted)"/><text class="direct-label" x="${m.l+93}" y="${m.t+14}">digital twin</text>`;
+  }
+  s += `<text class="axis-label" x="${(m.l+W-m.r)/2}" y="${H-14}" text-anchor="middle">${opts.xlab || "log (R₁ / R₂)—obtained reinforcement ratio"}</text>`;
+  s += `<text class="axis-label" transform="rotate(-90 18 ${(m.t+H-m.b)/2})" x="18" y="${(m.t+H-m.b)/2}" text-anchor="middle">${opts.ylab || "log (B₁ / B₂)—behavior ratio"}</text>`;
+  s += `</svg>`;
+  el.innerHTML = s;
+}
+
+/* ============================== CH 1 ============================== */
+let game1, game1Stats = null;
+function finishCh1(stats, est){
+  if(stats.b[0] && stats.b[1] && stats.r[0]+stats.r[1] > 0){
+    const {pB, pR} = renderPropBars($("#ch1bars"), stats);
+    const estTxt = est==null ? "" : ` You estimated <b>${est}%</b> to Behavior 1; the record says <b>${pct(pB)}</b>—${Math.abs(est/100-pB)<0.1?"well calibrated":"worth noticing the gap"}.`;
+    if(est != null) logResp("ch1_estimate", `${est}% (actual ${pct(pB)})`, Math.abs(est/100 - pB) < 0.1);
+    $("#ch1summary").innerHTML =
+      `You responded <b>${stats.b[0]} times to Behavior 1</b> and <b>${stats.b[1]} to Behavior 2</b> (${stats.changeovers} switches), earning <b>${stats.r[0]}</b> and <b>${stats.r[1]}</b> smiles.${estTxt} Two proportions from those four numbers:`;
+    const diff = Math.abs(pB-pR);
+    let punch = diff < 0.12
+      ? `Look at the two bars. <b>${pct(pB)} of your responding went to Behavior 1; ${pct(pR)} of your smiles came from Behavior 1.</b> Nobody told you the schedules, and you weren't trying to match anything, yet the two proportions came out nearly equal. That correspondence is what the rest of this piece is about.`
+      : `<b>${pct(pB)} of your responding went to Behavior 1, while ${pct(pR)} of your smiles came from Behavior 1.</b> Not a perfect match—one minute is a small sample, and deviations from perfect matching turn out to be the interesting part (Chapter 4). Keep your numbers in mind.`;
+    if(stats.changeovers >= (stats.b[0]+stats.b[1])/5){
+      punch += ` One more pattern: you switched ${stats.changeovers} times, and every switch froze both buttons for 1.5 s (that lockout is called a “changeover delay”)—frantic alternation buys lockouts, not smiles.`;
+    }
+    $("#ch1punch").innerHTML = punch;
+    renderCh1Table(stats);
+  } else {
+    $("#ch1summary").innerHTML = `You responded to only one behavior (Behavior 1: ${stats.b[0]}, Behavior 2: ${stats.b[1]}). Exclusive preference is real behavior—but it makes ratios undefined, a genuine analytic headache the lab papers wrestle with too (Klapes et al., 2020). The chapters ahead will still work; we'll lean on the simulator a bit more.`;
+  }
+  $("#ch1results").hidden = false;
+  $("#cont1").disabled = false;
+  $("#ch1results").scrollIntoView({behavior:"smooth", block:"start"});
+}
+const game1Opts = { ri:[3,9], dur:60, cod:1.5, onEnd: stats => {
+  game1Stats = stats;
+  store.rounds[0] = {name:"Round 1 (Behavior 1 rich: RI 3 s vs 9 s)", ...stats};
+  if(stats.b[0]+stats.b[1] < 10 || stats.r[0]+stats.r[1] < 3){
+    $("#game1 .cod-note").textContent = "Hmm—very little behavior to analyze. Replay the round, or continue anyway.";
+    $("#replayRow").hidden = false;
+  }
+  if(stats.b[0] && stats.b[1] && stats.r[0]+stats.r[1] > 0){
+    $("#ch1est").hidden = false;
+    $("#ch1est").scrollIntoView({behavior:"smooth", block:"start"});
+    announce("Round over. Before the numbers: estimate what percent of your responding went to Behavior 1.");
+  } else {
+    finishCh1(stats, null);
+  }
+}};
+document.getElementById("ch1").addEventListener("chapter-open", () => {
+  if(game1) return;
+  game1 = new RIGame($("#game1"), game1Opts);
+});
+$("#estT").addEventListener("input", ()=>{ $("#estTOut").textContent = $("#estT").value + "%"; });
+$("#estBtn").addEventListener("click", ()=>{
+  $("#ch1est").hidden = true;
+  finishCh1(game1Stats, +$("#estT").value);
+});
+$("#replayBtn").addEventListener("click", ()=>{
+  store.rounds.length = 0;
+  game1Stats = null;
+  $("#replayRow").hidden = true;
+  $("#ch1est").hidden = true;
+  $("#ch1results").hidden = true;
+  $("#cont1").disabled = true;
+  game1 = new RIGame($("#game1"), game1Opts);
+  announce("Round 1 reset. Start when ready.");
+});
+function renderCh1Table(stats){
+  $("#ch1table").innerHTML = `<table class="data">
+    <tr><th></th><th>responses (B)</th><th>smiles (R)</th><th>B share</th><th>R share</th></tr>
+    <tr><td><span class="swatch" style="background:var(--s2)"></span> Behavior 1 (RI 3 s)</td><td>${stats.b[0]}</td><td>${stats.r[0]}</td><td>${pct(stats.b[0]/(stats.b[0]+stats.b[1]))}</td><td>${pct(stats.r[0]/(stats.r[0]+stats.r[1]))}</td></tr>
+    <tr><td><span class="swatch" style="background:var(--s1)"></span> Behavior 2 (RI 9 s)</td><td>${stats.b[1]}</td><td>${stats.r[1]}</td><td>${pct(stats.b[1]/(stats.b[0]+stats.b[1]))}</td><td>${pct(stats.r[1]/(stats.r[0]+stats.r[1]))}</td></tr>
+  </table>`;
+}
+
+/* ============================== CH 2 ============================== */
+/* ============================== CH 2: staged plot + matching drag ============================== */
+const ch2s = { x:false, y:false, clicked:false, pR:null, pB:null };
+const P2 = { W:640, H:460, m:{l:64,r:20,t:16,b:64} };
+function p2scales(){ return { sx: scaleFactory(0,1,P2.m.l,P2.W-P2.m.r), sy: scaleFactory(0,1,P2.H-P2.m.b,P2.m.t) }; }
+function propFrame(showX, showY){
+  const {W,H,m} = P2; const {sx,sy} = p2scales();
+  let s = `<rect x="${m.l}" y="${m.t}" width="${W-m.r-m.l}" height="${H-m.b-m.t}" fill="none" stroke="var(--grid)"/>`;
+  if(showX){
+    s += `<line x1="${m.l}" y1="${H-m.b}" x2="${W-m.r}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    [0,.25,.5,.75,1].forEach(v=>{
+      s += `<line x1="${sx(v)}" y1="${m.t}" x2="${sx(v)}" y2="${H-m.b}" stroke="var(--grid)"/>`;
+      s += `<text class="tick-label" x="${sx(v)}" y="${H-m.b+18}" text-anchor="middle">${pct(v)}</text>`;
+    });
+    s += `<text class="axis-label" x="${(m.l+W-m.r)/2}" y="${H-16}" text-anchor="middle">share of Jay's smiles that came from Behavior 1</text>`;
+  }
+  if(showY){
+    s += `<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/>`;
+    [0,.25,.5,.75,1].forEach(v=>{
+      s += `<line x1="${m.l}" y1="${sy(v)}" x2="${W-m.r}" y2="${sy(v)}" stroke="var(--grid)"/>`;
+      s += `<text class="tick-label" x="${m.l-8}" y="${sy(v)+4}" text-anchor="end">${pct(v)}</text>`;
+    });
+    s += `<text class="axis-label" transform="rotate(-90 18 ${(m.t+H-m.b)/2})" x="18" y="${(m.t+H-m.b)/2}" text-anchor="middle">share of your responses that went to Behavior 1</text>`;
+  }
+  return s;
+}
+function renderStagedProp(){
+  const {W,H} = P2; const {sx,sy} = p2scales();
+  const both = ch2s.x && ch2s.y;
+  let alt = "Graph under construction: reveal the axes.";
+  if(both) alt = ch2s.pR==null
+    ? "Proportion plot with the matching diagonal; no plottable point this session."
+    : `Proportion plot: your point at smiles share ${pct(ch2s.pR)}, responding share ${pct(ch2s.pB)}${ch2s.clicked?", with guide lines to each axis":""}.`;
+  let s = svgOpen(W,H, alt);
+  s += propFrame(ch2s.x, ch2s.y);
+  if(both){
+    s += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(1)}" y2="${sy(1)}" stroke="var(--axis)" stroke-width="2" stroke-dasharray="6 5"/>`;
+    s += `<text class="plain-label" transform="rotate(-35 ${sx(.62)} ${sy(.56)})" x="${sx(.62)}" y="${sy(.56)}" text-anchor="middle">perfect matching</text>`;
+    if(ch2s.pR != null){
+      if(ch2s.clicked){
+        s += `<line x1="${sx(ch2s.pR)}" y1="${sy(0)}" x2="${sx(ch2s.pR)}" y2="${sy(ch2s.pB)}" stroke="var(--s2)" stroke-width="2" stroke-dasharray="4 4"/>`;
+        s += `<line x1="${sx(0)}" y1="${sy(ch2s.pB)}" x2="${sx(ch2s.pR)}" y2="${sy(ch2s.pB)}" stroke="var(--s1)" stroke-width="2" stroke-dasharray="4 4"/>`;
+        s += `<text class="direct-label" x="${sx(ch2s.pR)+8}" y="${sy(ch2s.pB/2)}" style="fill:var(--s2);paint-order:stroke;stroke:var(--surface);stroke-width:4px">smiles ${pct(ch2s.pR)}</text>`;
+        s += `<text class="direct-label" x="${sx(ch2s.pR/2)}" y="${sy(ch2s.pB)-8}" text-anchor="middle" style="fill:var(--s1);paint-order:stroke;stroke:var(--surface);stroke-width:4px">responding ${pct(ch2s.pB)}</text>`;
+      } else {
+        s += `<circle cx="${sx(ch2s.pR)}" cy="${sy(ch2s.pB)}" r="16" fill="none" stroke="var(--s1)" stroke-width="2" class="ringpulse"/>`;
+      }
+      s += `<circle id="youDot" cx="${sx(ch2s.pR)}" cy="${sy(ch2s.pB)}" r="10" fill="var(--ink)" stroke="var(--surface)" stroke-width="2" style="cursor:${ch2s.clicked?"default":"pointer"}" tabindex="0" role="button" aria-label="Your data point. Activate to explain it."><title>you</title></circle>`;
+      s += `<text class="direct-label" x="${sx(ch2s.pR)+14}" y="${sy(ch2s.pB)+4}">you</text>`;
+    }
+  }
+  s += `</svg>`;
+  $("#ch2plot").innerHTML = s;
+  const dot = $("#youDot");
+  if(dot && !ch2s.clicked){
+    const onAct = ()=>{
+      ch2s.clicked = true;
+      renderStagedProp(); ch2Caption();
+      $("#cont2a").disabled = false;
+      announce("Point explained. " + $("#ch2cap").textContent);
+    };
+    dot.addEventListener("click", onAct);
+    dot.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onAct(); } });
+  }
+}
+function ch2Caption(){
+  let t;
+  if(!ch2s.x && !ch2s.y) t = "An empty graph so far. Reveal each axis to see what it plots.";
+  else if(ch2s.x && !ch2s.y) t = "Across the bottom: the share of Jay's smiles that came from Behavior 1—the reinforcement side of the session. One more axis.";
+  else if(!ch2s.x && ch2s.y) t = "Up the side: the share of your responses that went to Behavior 1—the behavior side of the session. One more axis.";
+  else if(ch2s.pR == null) t = "Both axes up—but this session had no plottable point (responding went all one way). The dashed diagonal is the prediction: the two shares equal.";
+  else if(!ch2s.clicked) t = "Both axes up, and that dot is your session. Click the dot.";
+  else {
+    const d = Math.abs(ch2s.pB - ch2s.pR);
+    t = `The vertical line rises from your smiles share (${pct(ch2s.pR)}); the horizontal line runs from your responding share (${pct(ch2s.pB)}). They meet at your point—${d<0.1?"almost exactly on the diagonal: behavior matched reinforcement, no instructions needed":"near the diagonal; the gap is a story for Chapter 4"}.`;
+  }
+  $("#ch2cap").innerHTML = t;
+}
+$("#axXBtn").addEventListener("click", ()=>{
+  ch2s.x = true; $("#axXBtn").disabled = true;
+  renderStagedProp(); ch2Caption(); announce($("#ch2cap").textContent);
+  if(ch2s.y && ch2s.pR == null) $("#cont2a").disabled = false;
+});
+$("#axYBtn").addEventListener("click", ()=>{
+  ch2s.y = true; $("#axYBtn").disabled = true;
+  renderStagedProp(); ch2Caption(); announce($("#ch2cap").textContent);
+  if(ch2s.x && ch2s.pR == null) $("#cont2a").disabled = false;
+});
+function renderDragDemo(){
+  const t = (+$("#dragT").value)/100;
+  $("#dragTOut").textContent = pct(t);
+  const {W,H} = P2; const {sx,sy} = p2scales();
+  let s = svgOpen(W,H, `Matching demo: smiles share ${pct(t)}, responding share ${pct(t)}; the marker rides the diagonal.`);
+  s += propFrame(true, true);
+  s += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(1)}" y2="${sy(1)}" stroke="var(--s1)" stroke-width="2.5"/>`;
+  s += `<line x1="${sx(t)}" y1="${sy(0)}" x2="${sx(t)}" y2="${sy(t)}" stroke="var(--grid)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  s += `<line x1="${sx(0)}" y1="${sy(t)}" x2="${sx(t)}" y2="${sy(t)}" stroke="var(--grid)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  s += `<g id="dragPlus" style="cursor:grab" role="slider" aria-label="Matching marker" aria-valuemin="3" aria-valuemax="97" aria-valuenow="${Math.round(t*100)}">`;
+  s += `<circle cx="${sx(t)}" cy="${sy(t)}" r="22" fill="transparent"/>`;
+  s += `<line x1="${sx(t)-11}" y1="${sy(t)}" x2="${sx(t)+11}" y2="${sy(t)}" stroke="var(--ink)" stroke-width="3.5"/>`;
+  s += `<line x1="${sx(t)}" y1="${sy(t)-11}" x2="${sx(t)}" y2="${sy(t)+11}" stroke="var(--ink)" stroke-width="3.5"/>`;
+  s += `</g>`;
+  s += `</svg>`;
+  $("#dragPlot").innerHTML = s;
+  $("#dragCap").innerHTML = `Smiles share <b>${pct(t)}</b> → responding share <b>${pct(t)}</b>. The two shares travel together, and that traveling-together is matching.`;
+}
+let dragOn = false;
+$("#dragPlot").addEventListener("pointerdown", e=>{ if(e.target.closest("#dragPlus")){ dragOn = true; e.preventDefault(); } });
+window.addEventListener("pointermove", e=>{
+  if(!dragOn) return;
+  const svgEl = $("#dragPlot svg"); if(!svgEl) return;
+  const r = svgEl.getBoundingClientRect();
+  const px = (e.clientX - r.left) * (P2.W / r.width);
+  const py = (e.clientY - r.top) * (P2.H / r.height);
+  const vx = (px - P2.m.l) / (P2.W - P2.m.r - P2.m.l);
+  const vy = ((P2.H - P2.m.b) - py) / ((P2.H - P2.m.b) - P2.m.t);
+  const t = Math.max(0.03, Math.min(0.97, (vx + vy) / 2));
+  $("#dragT").value = Math.round(t*100);
+  renderDragDemo();
+});
+window.addEventListener("pointerup", ()=>{ dragOn = false; });
+$("#dragT").addEventListener("input", renderDragDemo);
+document.getElementById("ch2").addEventListener("chapter-open", () => {
+  const r1 = store.rounds[0];
+  if(r1 && r1.r[0]+r1.r[1] > 0 && r1.b[0]+r1.b[1] > 0){
+    ch2s.pR = r1.r[0]/(r1.r[0]+r1.r[1]);
+    ch2s.pB = r1.b[0]/(r1.b[0]+r1.b[1]);
+  }
+  renderStagedProp(); ch2Caption(); renderDragDemo();
+});
+
+/* ============================== CH 3 ============================== */
+let game2;
+const game2Opts = { ri:[9,3], dur:45, cod:1.5, onEnd: stats => {
+    store.rounds[1] = {name:"Round 2 (Behavior 2 rich: RI 9 s vs 3 s)", ...stats};
+    const pB = stats.b[0]/(stats.b[0]+stats.b[1] || 1);
+    const r1 = store.rounds[0];
+    const pB1 = r1 ? r1.b[0]/((r1.b[0]+r1.b[1])||1) : null;
+    let msg;
+    if(pB1!=null && (pB1 - pB) > 0.08) msg = `Round 1: ${pct(pB1)} of your responses went to Behavior 1. Round 2, with the smiles moved to Behavior 2: <b>${pct(pB)}</b>. Your allocation followed the smiles—nobody told your fingers the schedules had flipped.`;
+    else msg = `In Round 2, ${pct(pB)} of your responses went to Behavior 1 (vs. ${pB1==null?"—":pct(pB1)} in Round 1). Forty-five seconds is a brutally short exposure—transition-state behavior, the lab papers call it (allocation still mid-shift)—so any drift toward Behavior 2 counts as the effect starting to show.`;
+    const out = pB < 0.45 ? "follow" : (pB > 0.55 ? "stay" : "even");
+    const lbl = {follow:"follow the smiles to Behavior 2", stay:"stay on Behavior 1", even:"split about evenly"};
+    if(store.pred.r2){
+      store.learn.predTotal++;
+      if(store.pred.r2 === out) store.learn.predHits++;
+      logResp("prediction_round2_outcome", "actual: " + lbl[out], store.pred.r2 === out);
+      msg += ` You predicted your fingers would ${lbl[store.pred.r2]}; they chose to ${lbl[out]}.${store.pred.r2===out?" Called it.":""}`;
+    }
+    $("#ch3r2text").innerHTML = msg;
+    let rv = pB1==null ? "" : `In Round 1, <b>${pct(pB1)}</b> of your responses went to what you now know was skin-picking. The smiles were three times denser there, and your allocation found them.`;
+    window.revealPredNote = ()=>{
+      if(!store.pred.flip || pB1==null) return "";
+      const actual = pB1 > 0.55 ? "b1" : (pB1 < 0.45 ? "b2" : "even");
+      store.learn.predTotal++;
+      if(store.pred.flip === actual) store.learn.predHits++;
+      const plbl = {b1:"Behavior 1", b2:"Behavior 2", even:"about equal"};
+      logResp("prediction_reveal_outcome", "actual: " + plbl[actual], store.pred.flip === actual);
+      return ` You predicted ${plbl[store.pred.flip]} got more of your attention; the record says ${plbl[actual]}.`;
+    };
+    $("#peekR1").innerHTML = pB1==null ? "No plottable Round 1 data this session." : `Round 1: <b>${pct(pB1)}</b> of your responses went to Behavior 1 (${r1.b[0]} vs. ${r1.b[1]}).`;
+    $("#revealStats").innerHTML = rv;
+    $("#ch3after").hidden = false;
+    $("#cont3a").disabled = false;
+    $("#replayRow2").hidden = false;
+    $("#ch3after").scrollIntoView({behavior:"smooth", block:"start"});
+  }};
+document.getElementById("ch3").addEventListener("chapter-open", () => {
+  readDemoUpdate();
+  if(game2) return;
+  game2 = new RIGame($("#game2"), game2Opts);
+  $("#game2 .startbtn").disabled = !store.pred.r2;
+});
+$("#replayBtn2").addEventListener("click", ()=>{
+  store.rounds = store.rounds.slice(0, 1);
+  $("#replayRow2").hidden = true;
+  $("#ch3after").hidden = true;
+  $("#cont3a").disabled = true;
+  game2 = new RIGame($("#game2"), game2Opts);
+  $("#game2 .startbtn").disabled = !store.pred.r2;
+  announce("Round 2 reset. Start when ready.");
+});
+
+/* the reveal: two flip tiles; closing text appears once both are turned */
+let flipsDone = 0;
+[["flip1", "Behavior 1 was attention-maintained skin-picking, the behavior you'd be hired to reduce."],
+ ["flip2", "Behavior 2 was an appropriate bid for your attention."]].forEach(([id, msg])=>{
+  const b = document.getElementById(id);
+  b.addEventListener("click", ()=>{
+    if(b.classList.contains("flipped")) return;
+    b.classList.add("flipped");
+    b.setAttribute("aria-label", msg);
+    announce(msg);
+    if(++flipsDone === 2){
+      setTimeout(()=>{
+        if(window.revealPredNote){ $("#revealStats").innerHTML += window.revealPredNote(); window.revealPredNote = null; }
+        $("#revealAfter").hidden = false;
+        $("#cont3b").disabled = false;
+        updateEvidence();
+        announce("Both behaviors revealed. " + $("#revealStats").textContent);
+      }, 700);
+    }
+  });
+});
+
+function roundsToConditions(){
+  store.conditions = [];
+  store.rounds.forEach((rd,i)=>{
+    if(rd.b[0]>0 && rd.b[1]>0 && rd.r[0]>0 && rd.r[1]>0){
+      store.conditions.push({ x: log10(rd.r[0]/rd.r[1]), y: log10(rd.b[0]/rd.b[1]), src:"you", label:`Round ${i+1} (you)` });
+    }
+  });
+}
+wirePred("predR2", "r2", ()=>{ if(game2) $("#game2 .startbtn").disabled = false; announce("Prediction locked. Start Round 2."); });
+wirePred("predFlip", "flip", ()=>{
+  $$(".flips").forEach(f=>f.classList.remove("locked"));
+  announce("Prediction locked. Tap each behavior tile to reveal it.");
+});
+wirePred("predFit", "fit", ()=>{ $("#fitBtn").disabled = false; announce("Prediction locked. Fit the equation."); });
+$("#twinBtn").addEventListener("click", () => {
+  $("#twinBtn").disabled = true;
+  $("#replayRow2").hidden = true;
+  roundsToConditions();
+  // twin bias seeded from reader's rounds (mean residual around s=0.67), clipped
+  let seedB = 0;
+  if(store.conditions.length){
+    seedB = store.conditions.reduce((a,c)=>a+(c.y-0.67*c.x),0)/store.conditions.length;
+    seedB = Math.max(-0.15, Math.min(0.15, seedB));
+  }
+  const s = 0.67 + gauss(0.04);
+  const ratios = [1/8, 1/4, 1/2, 2, 4, 8];
+  ratios.forEach((ratio,i)=>{
+    const x = log10(ratio) + gauss(0.04);          // obtained ≈ programmed
+    const y = s*x + seedB + gauss(0.11);
+    store.conditions.push({x, y, src:"twin", label:`Twin pair ${i+1}`});
+  });
+  renderLogLog($("#ch3plot"), store.conditions, null, {legendYou: store.conditions.some(c=>c.src==="you")});
+  renderLogLog($("#ch3plotFit"), store.conditions, null, {legendYou: store.conditions.some(c=>c.src==="you")});
+  $("#twinWrap").hidden = false;
+  $("#cont3c").disabled = false;
+  $("#twinWrap").scrollIntoView({behavior:"smooth", block:"start"});
+});
+$("#fitBtn").addEventListener("click", () => {
+  $("#fitBtn").disabled = true;
+  const fit = ols(store.conditions.map(c=>c.x), store.conditions.map(c=>c.y));
+  renderLogLog($("#ch3plotFit"), store.conditions, fit, {legendYou: store.conditions.some(c=>c.src==="you"), slopeLabel:`slope = sensitivity (s = ${fmt(fit.slope)})`});
+  $("#ch3params").hidden = false;
+  $("#ch3paramline").innerHTML = `<b>s = ${fmt(fit.slope)}</b> &nbsp;·&nbsp; <b>log b = ${fmt(fit.intercept)}</b> &nbsp;·&nbsp; R² = ${fmt(fit.r2)} &nbsp;·&nbsp; ${fit.n} conditions`;
+  const s = fit.slope, b = fit.intercept;
+  let interp = "";
+  if(store.pred.fit){
+    const cat = s < 0.9 ? "under" : (s <= 1.1 ? "strict" : "over");
+    store.learn.predTotal++;
+    if(store.pred.fit === cat) store.learn.predHits++;
+    const clbl = {under:"undermatching (s < 1)", strict:"strict matching (s ≈ 1)", over:"overmatching (s > 1)"};
+    logResp("prediction_fit_outcome", "actual: " + clbl[cat], store.pred.fit === cat);
+    interp += `You predicted ${clbl[store.pred.fit]}; the fit says ${clbl[cat]}.${store.pred.fit===cat?" Called it. ":" "}`;
+  }
+  if(s < 0.9) interp += `<b>s = ${fmt(s)} &lt; 1: undermatching.</b> Behavior shifted less than reinforcement did—the standard human lab result (typical s ≈ 0.7; Kollins et al., 1997).`;
+  else if(s <= 1.1) interp += `<b>s = ${fmt(s)} ≈ 1: strict matching.</b> Allocation moved essentially one-for-one with reinforcement—pigeon-grade sensitivity.`;
+  else interp += `<b>s = ${fmt(s)} &gt; 1: overmatching.</b> Behavior over-committed to whichever side was richer—rare in the lab without special stimuli (see Chapter 5).`;
+  const p2 = Math.abs(b) < 0.05
+    ? `<b>log b ≈ 0: no systematic bias</b>—nothing besides reinforcement rate pulled you toward either behavior.`
+    : `<b>log b = ${fmt(b)}: a standing bias toward Behavior ${b>0?"1":"2"}</b>, independent of reinforcement rate—position, color, or finger preference; Chapter 4 unpacks this.`;
+  const p3 = `<b>And one new number: R² = ${fmt(fit.r2)}.</b> R² says how much of the dot-scatter the fitted line accounts for—1.0 means every dot sits on the line, 0 means the line explains nothing, and yours covered ${pct(Math.min(1,fit.r2))} (the lab median across 27 humans was 0.94; Klapes et al., 2020). The caution worth keeping: R² grades the <i>description</i>, not the client—an s of 0.3 can carry an R² of .95, so a strong fit licenses the summary and nothing more.`;
+  $("#ch3interp").innerHTML = `<p>${interp}</p><p>${p2}</p><p>${p3}</p>`;
+  $("#cont3").disabled = false;
+  $("#ch3params").scrollIntoView({behavior:"smooth", block:"start"});
+});
+
+/* ============================== CH 4 ============================== */
+function renderGMELine(el, s, b, endLabel){
+  const W=640, H=380, m={l:64,r:20,t:14,b:58}, D=1.05;
+  const sx = scaleFactory(-D,D,m.l,W-m.r), sy = scaleFactory(-D,D,H-m.b,m.t);
+  let svg = svgOpen(W,H, `Generalized matching line with sensitivity ${fmt(s)} and bias ${fmt(b)}, against the dashed strict-matching diagonal.`);
+  [-1,-.5,0,.5,1].forEach(v=>{
+    svg += `<line x1="${sx(v)}" y1="${m.t}" x2="${sx(v)}" y2="${H-m.b}" stroke="var(--grid)"/>`;
+    svg += `<line x1="${m.l}" y1="${sy(v)}" x2="${W-m.r}" y2="${sy(v)}" stroke="var(--grid)"/>`;
+    svg += `<text class="tick-label" x="${sx(v)}" y="${H-m.b+15}" text-anchor="middle">${v}</text>`;
+    svg += `<text class="tick-label" x="${m.l-8}" y="${sy(v)+4}" text-anchor="end">${v}</text>`;
+  });
+  svg += `<line x1="${sx(-D)}" y1="${sy(-D)}" x2="${sx(D)}" y2="${sy(D)}" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+  svg += `<text class="plain-label" transform="rotate(-38 ${sx(.8)} ${sy(.68)})" x="${sx(.8)}" y="${sy(.68)}" text-anchor="middle">strict matching</text>`;
+  const seg = [];
+  for(let x=-D; x<=D+1e-9; x+=0.05){ const y=b+s*x; if(y>=-D&&y<=D) seg.push([sx(x),sy(y)]); }
+  if(seg.length>1) svg += `<polyline points="${seg.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--s1)" stroke-width="3"/>`;
+  if(endLabel && seg.length>1){
+    const last = seg[seg.length-1];
+    svg += `<text class="direct-label" x="${last[0]-6}" y="${last[1]-10}" text-anchor="end" style="paint-order:stroke;stroke:var(--surface);stroke-width:4px">${endLabel}</text>`;
+  }
+  svg += `<text class="axis-label" x="${(m.l+W-m.r)/2}" y="${H-12}" text-anchor="middle">log (R₁/R₂)</text>`;
+  svg += `<text class="axis-label" transform="rotate(-90 16 ${(m.t+H-m.b)/2})" x="16" y="${(m.t+H-m.b)/2}" text-anchor="middle">log (B₁/B₂)</text>`;
+  svg += `</svg>`;
+  el.innerHTML = svg;
+}
+function ch4Update(){
+  const s = +$("#sSlide").value, b = +$("#bSlide").value;
+  $("#sOut").textContent = fmt(s); $("#bOut").textContent = fmt(b);
+  const ratio = Math.pow(10, s*log10(4) + b);
+  const share = ratio/(1+ratio);
+  renderGMELine($("#ch4plot"), s, b, `4× smiles → ${pct(share)} of behavior`);
+  $("#ch4readout").innerHTML = `Reading the line: if Behavior 1 earns <b>4×</b> the smiles, this organism gives it <b>${pct(share)}</b> of its behavior${Math.abs(b)>0.02?` (bias log b = ${fmt(b)} included)`:""}. Strict matching would predict 80%.`;
+}
+$("#sSlide").addEventListener("input", ch4Update);
+$("#bSlide").addEventListener("input", ch4Update);
+$("#lockBtn").addEventListener("click", ()=>{
+  const s = +$("#sSlide").value, b = +$("#bSlide").value;
+  const defs = [
+    {id:"#chal1", ok: s>0.3 && s<0.9 && Math.abs(b)<0.05, msg:`s = ${fmt(s)}, log b = ${fmt(b)}: undermatching, no bias—the typical human lab profile.`},
+    {id:"#chal2", ok: b>0.15, msg:`log b = ${fmt(b)}: at equal smiles this organism still favors Behavior 1—that standing tilt is bias.`},
+    {id:"#chal3", ok: s>1.15, msg:`s = ${fmt(s)}: overmatching—over-committing to whichever side is richer.`},
+  ];
+  const idx = defs.findIndex(d=>!$(d.id).classList.contains("done"));
+  const active = idx >= 0 ? defs[idx] : null;
+  let hit = null;
+  if(active && active.ok){
+    const el = $(active.id);
+    el.classList.add("done");
+    $(".status", el).innerHTML = ` <span class="badge-done">✓ ${active.msg}</span>`;
+    store.learn.challenges++;
+    hit = active.msg;
+    const next = defs[idx+1];
+    if(next){
+      const nel = $(next.id);
+      nel.classList.remove("locked");
+      $(".status", nel).innerHTML = "";
+    }
+  }
+  logResp("ch4_lock_in", `s=${fmt(s)}, log b=${fmt(b)} (challenge ${active ? idx+1 : "done"})`, !!hit);
+  $("#lockFb").textContent = hit ? "" : (active
+    ? `Not Challenge ${idx+1} yet—its hint has the target. Adjust the sliders and lock in again.`
+    : "All three organisms built—nothing left to lock in.");
+  if(hit){
+    const opened = idx+1 < defs.length ? ` Challenge ${idx+2} is now open.` : "";
+    announce("Challenge complete. " + hit + opened);
+  }
+  else announce($("#lockFb").textContent);
+  if($("#chal1").classList.contains("done") && $("#chal2").classList.contains("done")){
+    $("#cont4").disabled = false;
+  }
+  updateEvidence();
+});
+/* ============================== interlude: anatomy of a quantitative model ============================== */
+const QM = {
+  1: { eq: `<span class="qm-hi">B<sub>1</sub> / B<sub>2</sub></span>`,
+       note: `A model starts by naming what it predicts. For matching theory that's <b>allocation</b>: how a limited hour of behavior splits between two options, rather than the rate of one behavior on its own. The choice of target already matters clinically—a rate of aggression means little until you know what else the client could have been doing with the same minutes.` },
+  2: { eq: `<span class="qm-dim">B<sub>1</sub> / B<sub>2</sub></span> &nbsp;⟵&nbsp; <span class="qm-hi">R<sub>1</sub> / R<sub>2</sub></span>`,
+       note: `Next, what does the predicting: reinforcement obtained from each option, also as a ratio. Preference for B<sub>1</sub> rises with R<sub>1</sub> and falls with R<sub>2</sub>, so competition between reinforcers is built into the arithmetic before any data arrive. The two bars above already look alike; the model exists to say how alike, and when they'll differ.` },
+  3: { eq: `<span class="qm-hi">log</span>(B<sub>1</sub>/B<sub>2</sub>) &nbsp;=&nbsp; <span class="qm-hi">log</span>(R<sub>1</sub>/R<sub>2</sub>)`,
+       note: `Set the two ratios equal and you have Herrnstein's strict matching. Taking logs of both sides turns the relation into a straight line: slope 1, intercept 0, <b>no free parameters</b>—no dials left to tune; the line is fully committed in advance. That's a strong claim, and useful for the same reason—once the prediction is this specific, any departure from the line tells you something.` },
+  4: { eq: `log(B<sub>1</sub>/B<sub>2</sub>) &nbsp;=&nbsp; <span class="qm-hi"><i>s</i></span> · log(R<sub>1</sub>/R<sub>2</sub>) &nbsp;+&nbsp; <span class="qm-hi">log <i>b</i></span>`,
+       note: `Real data bend, and Baum's (1974) two fitted terms absorb the bending: <i>s</i> (the slope) measures how responsive allocation is to reinforcement; log <i>b</i> (the intercept) measures standing preference the payoffs can't explain. Most of the findings ahead live in these two numbers.` },
+};
+function qmCurveDemo(){
+  const W=640, H=250, pw=300, m=28;
+  let s = svgOpen(W,H, "Two panels: the same undermatching data curves on ordinary axes and runs straight on log axes.");
+  s += `<rect x="6" y="8" width="${pw}" height="190" fill="none" stroke="var(--grid)" rx="4"/>`;
+  const lx = v => 6 + m + (v/8)*(pw - 2*m), ly = v => 198 - m + 8 - (v/8)*(190 - 2*m);
+  let seg = [];
+  for(let x=0.15; x<=8; x+=0.1) seg.push(`${lx(x)},${ly(Math.pow(x,0.7))}`);
+  s += `<line x1="${lx(0)}" y1="${ly(0)}" x2="${lx(8)}" y2="${ly(8)}" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<polyline points="${seg.join(" ")}" fill="none" stroke="var(--s2)" stroke-width="2.5"/>`;
+  s += `<text class="plain-label" x="${6+pw/2}" y="216" text-anchor="middle">ordinary axes: undermatching bends</text>`;
+  s += `<text class="tick-label" x="${6+pw/2}" y="232" text-anchor="middle">B₁/B₂ against R₁/R₂, plotted raw</text>`;
+  const ox = 6+pw+28;
+  s += `<rect x="${ox}" y="8" width="${pw}" height="190" fill="none" stroke="var(--grid)" rx="4"/>`;
+  const rx = v => ox + m + ((v+1)/2)*(pw - 2*m), ry = v => 198 - m + 8 - ((v+1)/2)*(190 - 2*m);
+  s += `<line x1="${rx(-1)}" y1="${ry(-1)}" x2="${rx(1)}" y2="${ry(1)}" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<line x1="${rx(-1)}" y1="${ry(-0.7)}" x2="${rx(1)}" y2="${ry(0.7)}" stroke="var(--s1)" stroke-width="2.5"/>`;
+  s += `<text class="plain-label" x="${ox+pw/2}" y="216" text-anchor="middle">log rulers: the same data, straight</text>`;
+  s += `<text class="tick-label" x="${ox+pw/2}" y="232" text-anchor="middle">log(B₁/B₂) against log(R₁/R₂)</text>`;
+  s += `</svg>`;
+  return s;
+}
+let qmStep = 1, qmDone = 0;
+const QMQ = [
+  {q:"Move 1: which piece is the model's target—the thing it predicts?", opts:[["B₁ / B₂","y"],["R₁ / R₂","n"],["log b","n"]], hint:"The target is the behavior allocation itself."},
+  {q:"Move 2: which piece does the predicting?", opts:[["R₁ / R₂","y"],["s","n"],["k","n"]], hint:"Reinforcement predicts behavior."},
+  {q:"Move 3: the left panel bends; the right panel is straight. What straightened it?", opts:[["taking logs of both sides","y"],["adding log b","n"],["squaring the ratios","n"]], hint:"You met these axes in Chapter 3."},
+  {q:"Move 4: which knob absorbs a standing preference the payoffs can't explain?", opts:[["log b (the intercept)","y"],["s (the slope)","n"],["R₂","n"]], hint:"It shifts the whole line up or down."},
+];
+function qmAsk(){
+  if(qmDone >= 4){
+    $("#qmQBox").innerHTML = `<b>Model assembled.</b> <span class="readout">Four moves, each one a decision you made, not a paragraph you read.</span>`;
+    $("#contM").disabled = false;
+    return;
+  }
+  const item = QMQ[qmDone];
+  if(qmDone === 2){
+    $("#qmPlot").innerHTML = qmCurveDemo();
+    $("#qmNote").innerHTML = "Same undermatching data twice: raw ratios on the left, log rulers on the right.";
+  }
+  $("#qmQ").textContent = item.q;
+  $("#qmFb").textContent = "";
+  $("#qmOpts").innerHTML = item.opts.map(([t,v],i)=>`<button class="action" data-v="${v}" data-i="${i}">${t}</button>`).join("");
+  $$("#qmOpts button").forEach(b=>b.addEventListener("click", ()=>{
+    logResp("interlude_move_"+(qmDone+1), b.textContent, b.dataset.v === "y");
+    if(b.dataset.v === "y"){
+      qmDone++; qmStep = qmDone;
+      store.learn.challenges += 0;
+      qmRender();
+      qmAsk();
+      announce(`Move ${qmDone} assembled.`);
+    } else {
+      b.classList.add("wrong"); setTimeout(()=>b.classList.remove("wrong"), 900);
+      $("#qmFb").textContent = item.hint;
+      announce("Not that piece. " + item.hint);
+    }
+  }));
+}
+function qmBars(showR){
+  const W=640, x0=190, x1=W-24, bh=34, gap=20;
+  const H = 16 + (showR?2:1)*(bh+gap);
+  const pB=0.62, pR=0.60;
+  const sx = scaleFactory(0,1,x0,x1);
+  let s = svgOpen(W,H, showR
+    ? "Two aligned bars: one hour of behavior split 62 percent to Behavior 1, 38 to Behavior 2; reinforcement earned split 60 to Behavior 1, 40 to Behavior 2."
+    : "One bar: an hour of behavior split 62 percent to Behavior 1, 38 to Behavior 2.");
+  const bar=(y,p,lab)=>{
+    let t = `<text class="plain-label" x="${x0-10}" y="${y+bh/2+4}" text-anchor="end">${lab}</text>`;
+    t += `<rect x="${x0}" y="${y}" width="${sx(p)-x0-1}" height="${bh}" rx="5" fill="var(--s2)"/>`;
+    t += `<rect x="${sx(p)+1}" y="${y}" width="${x1-sx(p)-1}" height="${bh}" rx="5" fill="var(--s1)"/>`;
+    t += `<text class="direct-label" x="${x0+8}" y="${y+bh/2+4}" style="fill:#fff">${Math.round(p*100)}%</text>`;
+    t += `<text class="direct-label" x="${x1-8}" y="${y+bh/2+4}" text-anchor="end" style="fill:#fff">${Math.round((1-p)*100)}%</text>`;
+    return t;
+  };
+  s += bar(12, pB, "behavior (one hour)");
+  if(showR) s += bar(12+bh+gap, pR, "reinforcement earned");
+  s += `</svg>`;
+  return s;
+}
+function qmRender(){
+  if(qmStep < 1) return;
+  $$("#qmSteps button").forEach(b=>b.classList.toggle("sel", +b.dataset.step===qmStep));
+  $("#qmEq").innerHTML = QM[qmStep].eq;
+  $("#qmNote").innerHTML = QM[qmStep].note;
+  if(qmStep===1) $("#qmPlot").innerHTML = qmBars(false);
+  else if(qmStep===2) $("#qmPlot").innerHTML = qmBars(true);
+  else if(qmStep===3) $("#qmPlot").innerHTML = qmCurveDemo();
+  else renderLines($("#qmPlot"), [
+    {s:0.7,b:0,color:"var(--s1)",w:3,label:"s = 0.7—the sensitivity knob"},
+    {s:1,b:0.3,color:"var(--s2)",w:3,label:"log b = +0.3—the bias knob"},
+  ]);
+}
+$$("#qmSteps button").forEach(b=>b.addEventListener("click", ()=>{
+  const step = +b.dataset.step;
+  if(step <= qmDone){ qmStep = step; qmRender(); }
+}));
+document.getElementById("chM").addEventListener("chapter-open", ()=>{
+  $("#qmEq").innerHTML = ""; $("#qmNote").innerHTML = "Answer below to assemble the first move."; $("#qmPlot").innerHTML = "";
+  qmAsk();
+});
+
+document.getElementById("ch4").addEventListener("chapter-open", ch4Update);
+/* nonexample discrimination */
+const NX = {
+  a: {match:true,  gen: x => 0.9*x + gauss(0.08)},
+  b: {match:false, gen: x => gauss(0.35)},
+  c: {match:false, gen: x => 1.0 + gauss(0.05)},
+  d: {match:true,  gen: x => 0.9*x + 0.45 + gauss(0.07)},
+};
+function renderMini(el, genfn, key){
+  const W=300, H=220, m={l:26,r:10,t:10,b:26}, D=1.15;
+  const sx = scaleFactory(-D,D,m.l,W-m.r), sy = scaleFactory(-D,D,H-m.b,m.t);
+  let s = svgOpen(W,H, `Mini matching plot, organism ${key.toUpperCase()}.`);
+  s += `<rect x="${m.l}" y="${m.t}" width="${W-m.r-m.l}" height="${H-m.b-m.t}" fill="none" stroke="var(--grid)"/>`;
+  s += `<line x1="${sx(-D)}" y1="${sy(-D)}" x2="${sx(D)}" y2="${sy(D)}" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  [-0.9,-0.55,-0.2,0.2,0.55,0.9].forEach(x=>{
+    const y = Math.max(-D, Math.min(D, genfn(x)));
+    s += `<circle cx="${sx(x)}" cy="${sy(y)}" r="5.5" fill="var(--ink)" fill-opacity="0.85"/>`;
+  });
+  s += `<text class="tick-label" x="${(m.l+W-m.r)/2}" y="${H-8}" text-anchor="middle">reinforcement ratio →</text>`;
+  s += `</svg>`;
+  el.innerHTML = s;
+}
+document.getElementById("ch4").addEventListener("chapter-open", ()=>{
+  if($("#nxA").innerHTML) return;
+  Object.entries(NX).forEach(([k,def])=>renderMini($("#nx"+k.toUpperCase()), def.gen, k));
+});
+$$("#nxGrid .panel").forEach(p=>{
+  const toggle = ()=>{
+    if($("#nxGrid").dataset.done) return;
+    p.classList.toggle("sel");
+    p.classList.remove("wrongsel");
+  };
+  p.addEventListener("click", toggle);
+  p.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } });
+});
+$("#nxCheck").addEventListener("click", ()=>{
+  if($("#nxGrid").dataset.done) return;
+  const picks = new Set($$("#nxGrid .panel.sel").map(p=>p.dataset.nx));
+  const correct = new Set(["a","d"]);
+  const ok = picks.size===correct.size && [...picks].every(k=>correct.has(k));
+  logResp("nonexamples_discrimination", "picked " + ([...picks].map(k=>k.toUpperCase()).sort().join("+") || "none"), ok);
+  if(ok){
+    $("#nxGrid").dataset.done = "1";
+    $$("#nxGrid .panel").forEach(p=>{ if(correct.has(p.dataset.nx)) p.classList.add("right"); });
+    $("#nxFb").innerHTML = `Right. <b>A</b> tracks reinforcement; <b>D</b> tracks it with a standing bias (the whole cloud sits high). <b>B</b> ignores the payoffs entirely—no relation, which is what Chapter 5's no-stimuli condition approaches—and <b>C</b> is exclusive preference: pinned regardless of reinforcement. Only tracking counts as matching.`;
+    $("#cont4b").disabled = false;
+    store.learn.mcFirst.nonexamples = !$("#nxGrid").dataset.tried;
+    announce("Correct. " + $("#nxFb").textContent);
+    updateEvidence();
+  } else {
+    $("#nxGrid").dataset.tried = "1";
+    $$("#nxGrid .panel").forEach(p=>{
+      const k = p.dataset.nx;
+      if(p.classList.contains("sel") && !correct.has(k)) p.classList.add("wrongsel");
+    });
+    const hints = [];
+    if(picks.has("b")) hints.push("B's dots don't rise as reinforcement rises—no relation is not matching.");
+    if(picks.has("c")) hints.push("C responds the same regardless of the payoffs—exclusive preference, not tracking.");
+    if(!picks.has("a")) hints.push("Look again at A: the dots climb with the reinforcement ratio.");
+    if(!picks.has("d")) hints.push("D climbs too—bias shifts a line up, it doesn't stop it from tracking.");
+    $("#nxFb").innerHTML = hints.join(" ") || "Select the panels where the dots climb as reinforcement shifts.";
+    announce("Not yet. " + $("#nxFb").textContent);
+  }
+});
+
+/* ============================== CH 5 ============================== */
+const ch5conds = [
+  {name:"No stimuli", d:1.3, noise:0.14, read:"the smiles moved side to side, but behavior barely followed—the dots stay nearly flat. A near-nonexample of matching", a:null},
+  {name:"Observing",  d:5,   noise:0.10, read:"behavior now climbs as the smiles shift—the dots slope upward", a:null},
+  {name:"Naming",     d:40,  noise:0.07, read:"behavior tracks the smiles almost one-for-one—the dots hug the diagonal", a:null},
+];
+function ch5Run(i){
+  const c = ch5conds[i];
+  const pts = [];
+  const ratios = [1/8,1/4,1/2,1,2,4,8,6];
+  ratios.forEach(ratio=>{
+    const R1 = ratio/(1+ratio), R2 = 1/(1+ratio);
+    const modelRatio = (c.d*R1 + R2)/(c.d*R2 + R1);
+    const x = log10(ratio) + gauss(0.03);
+    const y = log10(modelRatio) + gauss(c.noise);
+    pts.push({x, y, src:"sim", label:c.name});
+  });
+  const fit = ols(pts.map(p=>p.x), pts.map(p=>p.y));
+  c.a = fit.slope;
+  renderLogLog($("#ch5scatter"), pts, fit, {xlab:`log (R₁/R₂)—condition: ${c.name}`, slopeLabel:`slope = sensitivity (a = ${fmt(fit.slope)})`});
+  renderCh5Bars();
+  const done = ch5conds.filter(c=>c.a!=null).length;
+  if(done===3){
+    $("#ch5text").innerHTML = "";
+    if(store.pred.c5 != null){
+      const best = ch5conds.reduce((m,c,i)=>c.a>ch5conds[m].a?i:m, 0);
+      store.learn.predTotal++;
+      if(+store.pred.c5 === best) store.learn.predHits++;
+      logResp("prediction_steepest_outcome", "actual: " + ch5conds[best].name, +store.pred.c5 === best);
+      $("#pred5out").innerHTML = `You predicted <b>${ch5conds[+store.pred.c5].name}</b> would be steepest; the steepest slope was <b>${ch5conds[best].name}</b> (a = ${fmt(ch5conds[best].a)}).${+store.pred.c5===best?" Called it.":""}`;
+    }
+    $("#ch5q").hidden = false;
+  } else {
+    $("#ch5text").innerHTML = `<b>${c.name}</b>: fitted sensitivity <b>a = ${fmt(c.a)}</b>. In words: ${c.read}. ${3-done} condition${done===2?"":"s"} to go.`;
+  }
+}
+function renderCh5Bars(){
+  const W=640, H=200, x0=170, x1=W-40, bh=30;
+  const sx = scaleFactory(0,1.4,x0,x1);
+  let s = svgOpen(W,H, "Fitted sensitivity by condition: " + ch5conds.map(c=>`${c.name}: ${c.a==null?"not yet run":fmt(c.a)}`).join("; ") + ".");
+  s += `<rect x="${sx(0.9)}" y="18" width="${sx(1.1)-sx(0.9)}" height="${H-58}" fill="var(--grid)" fill-opacity="0.55"/>`;
+  s += `<text class="plain-label" x="${sx(1.0)}" y="14" text-anchor="middle">strict matching</text>`;
+  [0,0.5,1].forEach(v=>{
+    s += `<line x1="${sx(v)}" y1="18" x2="${sx(v)}" y2="${H-40}" stroke="var(--grid)"/>`;
+    s += `<text class="tick-label" x="${sx(v)}" y="${H-26}" text-anchor="middle">${v}</text>`;
+  });
+  ch5conds.forEach((c,i)=>{
+    const y = 24 + i*(bh+14);
+    s += `<text class="plain-label" x="${x0-10}" y="${y+bh/2+4}" text-anchor="end">${c.name}</text>`;
+    if(c.a!=null){
+      s += `<rect x="${x0}" y="${y}" width="${Math.max(3, sx(Math.max(0,Math.min(1.4,c.a)))-x0)}" height="${bh}" rx="4" fill="var(--s1)"/>`;
+      s += `<text class="direct-label" x="${sx(Math.max(0,Math.min(1.4,c.a)))+8}" y="${y+bh/2+4.5}">a = ${fmt(c.a)}</text>`;
+    } else {
+      s += `<text class="tick-label" x="${x0+6}" y="${y+bh/2+4}">not yet run</text>`;
+    }
+  });
+  s += `<text class="axis-label" x="${(x0+x1)/2}" y="${H-8}" text-anchor="middle">fitted sensitivity (a) by stimulus condition</text>`;
+  s += `</svg>`;
+  $("#ch5bars").innerHTML = s;
+}
+$$("#ch5 [data-cond]").forEach(b => b.addEventListener("click", ()=>ch5Run(+b.dataset.cond)));
+wirePred("predC5", "c5", ()=>{
+  $$("#ch5 [data-cond]").forEach(b=>b.disabled = false);
+  announce("Prediction locked. Run the three conditions.");
+});
+document.getElementById("ch5").addEventListener("chapter-open", ()=>{
+  renderCh5Bars();
+  $$("#ch5 [data-cond]").forEach(b=>b.disabled = !store.pred.c5);
+});
+wireCheck("mcC5p", "mcC5pfb", "s",
+  `Right: the <b>slope</b> climbed—0.1-ish to near 1—while nothing else moved. Discriminability is a sensitivity variable.`,
+  v => v==="b" ? "Compare the lines' heights at equal reinforcement: they all pass near the middle. What changed is the tilt." : "The dots didn't slide along one line—the line itself steepened between conditions.",
+  ()=>{ $("#ch5app").hidden = false; }, "ch5_param");
+wireCheck("mcC5a", "mcC5afb", "disc",
+  `Right: color-coding and announcing the schedules is Madden &amp; Perone's move—make the contingencies discriminable and s rises. Reinforcer size changes motivation, not discriminability.`,
+  v => v==="mag" ? "Bigger reinforcers make the schedules richer, not easier to tell apart—this chapter's lever is discriminability." : "A third option adds choices without making the existing contingencies any easier to discriminate.",
+  ()=>{ $("#ch5punch").hidden = false; $("#cont5").disabled = false; }, "ch5_apply");
+
+/* ============================== CH 6 ============================== */
+let effort = "hard";
+$$("#effortSeg button").forEach(b => b.addEventListener("click", ()=>{
+  effort = b.dataset.v;
+  $$("#effortSeg button").forEach(x=>x.classList.toggle("sel", x===b));
+  ch6Update();
+}));
+let ch6stage = 1;
+function ch6Update(){
+  let Ragg = +$("#aggR").value, RmandRaw = +$("#mandR").value;
+  if(Ragg < 10){
+    $("#aggR").value = 10; Ragg = 10;
+    $("#floorNote").hidden = false;
+    $("#floorNote").innerHTML = "<b>The floor holds.</b> Below 10/hr means ignoring unsafe behavior—win with the other terms instead.";
+    announce($("#floorNote").textContent);
+  }
+  const totalCap = 60;
+  if(Ragg + RmandRaw > totalCap){
+    if(document.activeElement === $("#mandR")){ $("#aggR").value = Math.max(10, totalCap - RmandRaw); Ragg = +$("#aggR").value; if(Ragg + RmandRaw > totalCap){ $("#mandR").value = totalCap - Ragg; RmandRaw = +$("#mandR").value; } }
+    else { $("#mandR").value = Math.max(1, totalCap - Ragg); RmandRaw = +$("#mandR").value; }
+  }
+  const qIn = +$("#qual").value, DIn = +$("#delay").value;
+  $("#aggROut").textContent = Ragg; $("#mandROut").textContent = RmandRaw;
+  $("#qualOut").textContent = qIn < 0.8 ? "brief" : (qIn < 1.2 ? "warm" : "enthusiastic");
+  $("#delayOut").textContent = DIn + " s";
+  const q = ch6stage===1 ? 1 : qIn;
+  const D = ch6stage===1 ? 0 : DIn;
+  const discount = 1/(1+0.1*D);
+  const Rmand = Math.max(0.2, RmandRaw * q * discount);
+  const logb = (ch6stage===2 && effort==="hard") ? 0.25 : 0;
+  const s = 0.8;
+  const logRatio = s*log10(Ragg/Rmand) + logb;   // aggression : mands
+  const r = Math.pow(10, logRatio);
+  const pMand = 1/(1+r);
+  renderCh6Meter(pMand);
+  const perHour = 60;
+  $("#ch6readout").innerHTML = ch6stage===1
+    ? `Attention budget: <b>${Ragg + RmandRaw}/60 per hr</b>. Skin-picking: <b>${Ragg}/hr</b>; appropriate bids: <b>${RmandRaw}/hr</b>. Of ~${perHour} responses/hr, the model predicts <b style="color:var(--s2)">${Math.round(perHour*(1-pMand))} skin-picks</b> and <b style="color:var(--s1)">${Math.round(perHour*pMand)} bids</b>. More relative attention to bids, more relative bidding—rate alone, so far.`
+    : `Effective attention—skin-picking: <b>${Ragg}/hr</b>; appropriate bids: <b>${fmt(Rmand,1)}/hr</b> after quality (×${fmt(q,2)}) and delay (×${fmt(discount,2)})${effort==="hard"?"; plus a bias toward skin-picking because bidding is effortful":""}. Of ~${perHour} responses/hr, the model predicts <b style="color:var(--s2)">${Math.round(perHour*(1-pMand))} skin-picks</b> and <b style="color:var(--s1)">${Math.round(perHour*pMand)} bids</b>.`;
+  const win = ch6stage===2 && pMand >= 0.8 && Ragg >= 10;
+  const el = $("#chal6");
+  if(win && !el.classList.contains("done")){
+    el.classList.add("done");
+    $(".status", el).innerHTML = ` <span class="badge-done">✓ ${pct(pMand)} bids—without extinction</span>`;
+    logResp("challenge_DRA", `skin-picking ${Ragg}/hr, bids ${RmandRaw}/hr, quality ${qIn}, delay ${DIn}s, ${effort} effort → ${pct(pMand)} bids`, true);
+    store.learn.challenges++;
+    updateEvidence();
+    $("#ch6punch").hidden = false;
+    $("#cont6").disabled = false;
+    $("#ch6punch").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+}
+function renderCh6Meter(pMand){
+  const W=640, H=120, x0=24, x1=W-24, bh=42, y=40;
+  const sx = scaleFactory(0,1,x0,x1);
+  let s = svgOpen(W,H, `Allocation meter: ${pct(pMand)} appropriate bids versus ${pct(1-pMand)} skin-picking; goal 80 percent bids.`);
+  s += `<text class="plain-label" x="${x0}" y="24">share of responding—<tspan style="fill:var(--s1);font-weight:700">appropriate bids</tspan> vs <tspan style="fill:var(--s2);font-weight:700">skin-picking</tspan></text>`;
+  s += `<rect x="${x0}" y="${y}" width="${Math.max(2,sx(pMand)-x0)}" height="${bh}" rx="5" fill="var(--s1)"/>`;
+  s += `<rect x="${sx(pMand)+2}" y="${y}" width="${Math.max(2,x1-sx(pMand)-2)}" height="${bh}" rx="5" fill="var(--s2)"/>`;
+  s += `<line x1="${sx(0.8)}" y1="${y-8}" x2="${sx(0.8)}" y2="${y+bh+8}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  s += `<text class="plain-label" x="${sx(0.8)}" y="${y+bh+24}" text-anchor="middle">80% goal</text>`;
+  const lx = pMand>0.12 ? sx(pMand)-10 : sx(pMand)+46;
+  s += `<text class="direct-label" x="${lx}" y="${y+bh/2+5}" text-anchor="${pMand>0.12?"end":"start"}" style="fill:${pMand>0.12?"#fff":"var(--ink)"}">${pct(pMand)} bids</text>`;
+  s += `</svg>`;
+  $("#ch6meter").innerHTML = s;
+}
+["aggR","mandR","qual","delay"].forEach(id => $("#"+id).addEventListener("input", ch6Update));
+/* quiz with model-lead-retest error correction */
+function wireQuiz(cfg){
+  let tries = 0, leadActive = false;
+  const box = $("#"+cfg.box), fb = $("#"+cfg.fb);
+  const setOptions = (disabled)=>$$("#"+cfg.box+" > button, #"+cfg.box+" button:not(.leadopt)").forEach(x=>{ if(!x.classList.contains("right")) x.disabled = disabled; });
+  $$("#"+cfg.box+" button").forEach(b=>b.addEventListener("click", ()=>{
+    if(box.dataset.done || leadActive) return;
+    const v = +b.dataset.v;
+    tries++;
+    logResp(cfg.learnKey, b.textContent, v === cfg.correct);
+    if(v === cfg.correct){
+      box.dataset.done = "1";
+      b.classList.add("right");
+      $$("#"+cfg.box+" button").forEach(x=>{ if(x!==b) x.disabled = true; });
+      store.learn.mcFirst[cfg.learnKey] = (tries === 1);
+      fb.innerHTML = cfg.right;
+      announce("Correct. " + fb.textContent);
+      updateEvidence();
+      cfg.onRight();
+    } else if(tries === 1){
+      b.classList.add("wrong"); setTimeout(()=>b.classList.remove("wrong"), 900);
+      fb.innerHTML = cfg.hint1(v);
+      announce("Not yet. " + fb.textContent);
+    } else {
+      leadActive = true;
+      $$("#"+cfg.box+" button").forEach(x=>x.disabled = true);
+      fb.innerHTML = cfg.model + `<span class="ratio-line"><b>Try this one first:</b> ${cfg.lead.q}</span><span class="mc" id="${cfg.box}lead" style="display:flex;margin-top:6px">` +
+        cfg.lead.opts.map(o=>`<button class="action leadopt" data-v="${o}">${o}/hr</button>`).join("") + `</span><span class="ratio-line" id="${cfg.box}leadfb"></span>`;
+      announce("Here is the model. " + fb.textContent);
+      $$("#"+cfg.box+"lead button").forEach(lb=>lb.addEventListener("click", ()=>{
+        logResp(cfg.learnKey+"_lead", lb.textContent, +lb.dataset.v === cfg.lead.correct);
+        if(+lb.dataset.v === cfg.lead.correct){
+          lb.classList.add("right");
+          $$("#"+cfg.box+"lead button").forEach(x=>{ if(x!==lb) x.disabled = true; });
+          $("#"+cfg.box+"leadfb").innerHTML = cfg.lead.fb + " Now the original question again—options re-opened.";
+          leadActive = false;
+          $$("#"+cfg.box+" button").forEach(x=>{ if(!x.classList.contains("leadopt")) x.disabled = false; });
+          announce("Lead solved. " + $("#"+cfg.box+"leadfb").textContent);
+        } else {
+          lb.classList.add("wrong"); setTimeout(()=>lb.classList.remove("wrong"), 900);
+          $("#"+cfg.box+"leadfb").textContent = cfg.lead.hint;
+          announce("Not yet. " + cfg.lead.hint);
+        }
+      }));
+    }
+  }));
+}
+wireQuiz({ box:"mc1", fb:"mc1fb", correct:3, learnKey:"quiz_interpret",
+  right: `Right: bids are 25% of behavior, so under matching they hold 25% of the attention—<b>3/hr</b>.<span class="ratio-line">B₁:B₂ = 45:15 = 3:1 &nbsp;⇒&nbsp; R₁:R₂ must be 3:1 &nbsp;⇒&nbsp; 9 ÷ 3 = <b>3/hr</b></span>`,
+  hint1: v => v===9
+    ? `That would split attention evenly (9:9 = 1:1)—but behavior is 45:15 = 3:1. Match the ratios and try again.`
+    : `Behavior 3:1 means attention must also run 3:1—apply that to skin-picking's 9/hr and try again.`,
+  model: `<b>Model:</b> behavior 45:15 = 3:1 ⇒ attention must run 3:1 ⇒ 9 ÷ 3 = 3.`,
+  lead: { q:"Behavior 40:10 = 4:1; problem behavior's attention is 8/hr. Requests earn:", opts:[2,4,8,32], correct:2,
+          fb:"Yes: 4:1 behavior ⇒ 4:1 attention ⇒ 8 ÷ 4 = 2/hr.", hint:"Divide the 8/hr by the behavior ratio (4)." },
+  onRight: ()=>{ $("#mcQ2").hidden = false; } });
+wireQuiz({ box:"mc2", fb:"mc2fb", correct:36, learnKey:"quiz_prescribe",
+  right: `Right: 80% bids is a 4:1 behavior ratio toward bids, so bids need four times skin-picking's attention—<b>36/hr</b>. That's a DRA prescription, read straight off the equation.<span class="ratio-line">target B₂:B₁ = 80:20 = 4:1 &nbsp;⇒&nbsp; R₂:R₁ = 4:1 &nbsp;⇒&nbsp; 9 × 4 = <b>36/hr</b></span>`,
+  hint1: v => v===27
+    ? `27 was the last problem's pattern. This target is 80:20—recompute the ratio and try again.`
+    : (v===9 ? `Equal attention (9:9) predicts 50/50, not 80/20. What ratio is 80:20?` : `Flip and recompute: 80:20 is what ratio? Skin-picking holds 9/hr.`),
+  model: `<b>Model:</b> target 80:20 = 4:1 toward bids ⇒ attention 4:1 toward bids ⇒ 9 × 4 = 36.`,
+  lead: { q:"Target 3:1 toward requests; problem behavior's attention floor is 5/hr. Requests need:", opts:[5,10,15,20], correct:15,
+          fb:"Yes: 3:1 toward requests ⇒ 5 × 3 = 15/hr.", hint:"Multiply the floor (5/hr) by the target ratio (3)." },
+  onRight: ()=>{ $("#mcPunch").hidden = false; $("#cont6a").disabled = false; } });
+$("#ch6stageBtn").addEventListener("click", ()=>{
+  $("#ch6stageRow").hidden = true;
+  $("#predStageBox").hidden = false;
+  announce("Before they unlock, predict: will adding a 15-second delay to bid attention help or hurt the bids?");
+});
+wirePred("predStage", "stage", v=>{
+  store.learn.predTotal++;
+  if(v === "hurt") store.learn.predHits++;
+  logResp("prediction_delay_outcome", "actual: delay hurts the bids", v === "hurt");
+  $("#predStageFb").innerHTML = v === "hurt"
+    ? "Right instinct—delay discounts value (the model applies ×1/(1 + 0.1·delay)). Watch the readout confirm it."
+    : "Watch the readout: delay discounts bid attention (×1/(1 + 0.1·delay)), so it hurts. Good reason to respond to bids fast.";
+  ch6stage = 2;
+  $("#ch6adv").hidden = false;
+  $("#chal6").hidden = false;
+  announce("Quality, delay, and effort unlocked. The DRA challenge is now live. " + $("#predStageFb").textContent);
+  ch6Update();
+  updateEvidence();
+});
+document.getElementById("ch6").addEventListener("chapter-open", ch6Update);
+
+/* ============================== CH 8: terminal assessment, takeaways, job aid ============================== */
+const TA_FORMS = {
+  ta2: [ {s:0.5, b:0.35, correct:"a"}, {s:0.55, b:-0.35, correct:"c"} ],
+  ta4: [ {floor:6, target:"75%", ratio:3, opts:[2,6,12,18], correct:18},
+         {floor:4, target:"80%", ratio:4, opts:[4,8,12,16], correct:16} ],
+};
+const taState = { form:{ta2:0, ta4:0}, done:{}, first:{} };
+function renderTa2(){
+  const f = TA_FORMS.ta2[taState.form.ta2];
+  renderGMELine($("#ta2plot"), f.s, f.b);
+}
+function renderTa4(){
+  const f = TA_FORMS.ta4[taState.form.ta4];
+  $("#ta4prompt").innerHTML = `Escape for disruption can't go below <b>${f.floor}/hr</b>. For break requests to take <b>${f.target}</b> of responding with matching intact, requests must earn:`;
+  $("#ta4").innerHTML = f.opts.map(o=>`<button class="action" data-v="${o}">${o}/hr</button>`).join("");
+  wireTaItem("ta4");
+}
+const TA_META = {
+  ta1: { correct: ()=>"a", right: ()=>`Right: R₁ pairs with B₁—the escapes that followed <i>disruption</i> specifically.`,
+         hint: ()=>`R₁ is the reinforcement obtained by B₁. B₁ is disruption; which breaks did disruption produce?` },
+  ta2: { correct: ()=>TA_FORMS.ta2[taState.form.ta2].correct,
+         right: ()=>{ const f=TA_FORMS.ta2[taState.form.ta2]; return `Right: slope ${fmt(f.s)} < 1 is undermatching, and the intercept of ${fmt(f.b)} tilts the line toward B${f.b>0?"₁":"₂"}.`; },
+         hint: ()=>`Check the slope against 1 (under/over) and the line's height at x = 0 (which side the bias favors).` },
+  ta3: { correct: ()=>"a", right: ()=>`Right: Chapter 5's rule—before blaming the learner or the reinforcer, ask whether the contingencies are discriminable.`,
+         hint: ()=>`Think Madden &amp; Perone: what did the environment have to provide before sensitivity appeared?` },
+  ta4: { correct: ()=>TA_FORMS.ta4[taState.form.ta4].correct,
+         right: ()=>{ const f=TA_FORMS.ta4[taState.form.ta4]; return `Right: ${f.target} is ${f.ratio}:1 toward requests ⇒ ${f.floor} × ${f.ratio} = <b>${f.correct}/hr</b>. Same arithmetic as Jay, new client, new reinforcer.`; },
+         hint: ()=>{ const f=TA_FORMS.ta4[taState.form.ta4]; return `Ratio first: ${f.target} of responding is a ${f.ratio}:1 behavior ratio, so attention must run ${f.ratio}:1 against the ${f.floor}/hr floor.`; } },
+  ta5: { correct: ()=>"a", right: ()=>`Right: R² grades the description only. A .32 fit says look for other variables—it licenses neither "tracked well" nor any claim about sensitivity.`,
+         hint: ()=>`R² is about the description's coverage, not the size of s or the health of the program.` },
+};
+function wireTaItem(id){
+  $$("#"+id+" button").forEach(b=>{
+    b.replaceWith(b.cloneNode(true));
+  });
+  $$("#"+id+" button").forEach(b=>b.addEventListener("click", ()=>{
+    if(taState.done[id]) return;
+    const meta = TA_META[id];
+    const first = taState.first[id] === undefined;
+    logResp("final_" + id + (TA_FORMS[id] ? "_form" + (taState.form[id]+1) : ""), b.textContent, String(b.dataset.v) === String(meta.correct()));
+    if(String(b.dataset.v) === String(meta.correct())){
+      taState.done[id] = true;
+      if(first) taState.first[id] = true;
+      store.learn.taFirst[id] = taState.first[id] === true;
+      b.classList.add("right");
+      $$("#"+id+" button").forEach(x=>{ if(x!==b) x.disabled = true; });
+      $("#"+id+"fb").innerHTML = meta.right();
+      announce("Correct. " + $("#"+id+"fb").textContent);
+      taCheckComplete();
+    } else {
+      if(first) taState.first[id] = false;
+      b.classList.add("wrong"); setTimeout(()=>b.classList.remove("wrong"), 900);
+      $("#"+id+"fb").innerHTML = meta.hint();
+      announce("Not yet. " + $("#"+id+"fb").textContent);
+    }
+  }));
+}
+function taCheckComplete(){
+  const ids = ["ta1","ta2","ta3","ta4","ta5"];
+  if(!ids.every(id=>taState.done[id])) return;
+  const firsts = ids.filter(id=>taState.first[id]).length;
+  if(taState.firstPassScore == null) taState.firstPassScore = firsts;
+  $("#taScore").hidden = false;
+  $("#taScore").innerHTML = firsts === taState.firstPassScore
+    ? `<b>First-attempt score: ${firsts}/5.</b> ${firsts===5?"Clean sweep—the law travels with you.":"Every item resolved; the missed ones are the ones to revisit."}`
+    : `<b>Fresh versions: ${firsts}/5</b> (first pass: ${taState.firstPassScore}/5). The parallel forms are the honest test—nice recovery.`;
+  $("#cont7a").disabled = false;
+  if(firsts < 5) $("#taRetry").hidden = false;
+  updateEvidence();
+  announce($("#taScore").textContent);
+}
+$("#taRetry").addEventListener("click", ()=>{
+  ["ta2","ta4"].forEach(id=>{
+    if(!taState.first[id]){
+      taState.form[id] = 1 - taState.form[id];
+      taState.done[id] = false;
+      delete taState.first[id];
+      $("#"+id+"fb").innerHTML = "";
+      if(id==="ta2"){ renderTa2(); $$("#ta2 button").forEach(x=>{ x.disabled=false; x.classList.remove("right","wrong"); }); wireTaItem("ta2"); }
+      else renderTa4();
+    }
+  });
+  ["ta1","ta3","ta5"].forEach(id=>{
+    if(!taState.first[id]){
+      taState.done[id] = false;
+      delete taState.first[id];
+      $("#"+id+"fb").innerHTML = "";
+      $$("#"+id+" button").forEach(x=>{ x.disabled=false; x.classList.remove("right","wrong"); });
+    }
+  });
+  $("#taRetry").hidden = true;
+  $("#taScore").hidden = true;
+  $("#cont7a").disabled = true;
+  announce("Fresh versions loaded for the missed items.");
+});
+document.getElementById("ch7").addEventListener("chapter-open", ()=>{
+  if($("#ta4").childElementCount) return;
+  renderTa2(); renderTa4();
+  ["ta1","ta2","ta3","ta5"].forEach(wireTaItem);
+  renderPanelSchema($("#schemaFig2"));
+  updateEvidence();
+});
+/* takeaway retrieval prompts */
+$$(".takeaway .mc button").forEach(b=>b.addEventListener("click", ()=>{
+  const ta = b.closest(".takeaway");
+  if(ta.classList.contains("answered")) return;
+  logResp("takeaway_"+ta.querySelector("b").textContent.trim().slice(0,1), b.textContent, b.dataset.v === "r");
+  if(b.dataset.v === "r"){
+    ta.classList.add("answered");
+    announce("Right. " + ta.querySelector(".ta-body").textContent);
+  } else {
+    b.classList.add("wrong"); setTimeout(()=>b.classList.remove("wrong"), 900);
+    announce("Not that one—try again.");
+  }
+}));
+/* job aid */
+function schemaSvgStatic(){
+  return `<svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg" style="width:100%"><g font-family="helvetica,arial,sans-serif" font-size="11.5" fill="#444">` +
+  `<rect x="6" y="8" width="200" height="120" fill="none" stroke="#ddd" rx="4"/><line x1="26" y1="116" x2="186" y2="36" stroke="#121212" stroke-width="2.5"/><circle cx="146" cy="56" r="7" fill="#c1512f"/><circle cx="66" cy="96" r="7" fill="#3468a5"/><text x="106" y="24" text-anchor="middle">payoffs → position</text><text x="106" y="148" text-anchor="middle">points slide ALONG the line</text>` +
+  `<rect x="216" y="8" width="200" height="120" fill="none" stroke="#ddd" rx="4"/><line x1="236" y1="116" x2="396" y2="36" stroke="#3468a5" stroke-width="2.5"/><line x1="236" y1="86" x2="396" y2="66" stroke="#999" stroke-width="2.5" stroke-dasharray="5 4"/><text x="316" y="24" text-anchor="middle">discriminability → slope</text><text x="316" y="148" text-anchor="middle">the line TILTS</text>` +
+  `<rect x="426" y="8" width="200" height="120" fill="none" stroke="#ddd" rx="4"/><line x1="446" y1="96" x2="606" y2="16" stroke="#3468a5" stroke-width="2.5"/><line x1="446" y1="116" x2="606" y2="36" stroke="#999" stroke-width="2.5" stroke-dasharray="5 4"/><text x="526" y="24" text-anchor="middle">effort/context → height</text><text x="526" y="148" text-anchor="middle">the line LIFTS</text>` +
+  `</g></svg>`;
+}
+$("#jobAidBtn").addEventListener("click", ()=>{
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Matching Law Job Aid</title>
+<style>body{font-family:georgia,serif;max-width:680px;margin:24px auto;color:#121212;line-height:1.5;padding:0 16px}h1{font-size:1.4em}li{margin:6px 0}.q{font-weight:700}footer{font-size:.8em;color:#666;margin-top:18px;border-top:1px solid #ddd;padding-top:8px}@media print{body{margin:8mm}}</style></head><body>
+<h1>The Matching Plot as an Instrument Panel</h1>
+${schemaSvgStatic()}
+<ol>
+<li class="q">What changed between conditions?</li>
+<li class="q">Which parameter moved—position (delivered payoffs), slope (discriminability), or height (effort, quality, context)?</li>
+<li class="q">What does that implicate clinically?</li>
+</ol>
+<p><b>The prescription arithmetic:</b> target behavior share → behavior ratio → the same attention ratio, anchored to the rate you cannot reduce. (80% appropriate = 4:1 ⇒ appropriate behavior needs 4× the problem behavior's reinforcement.)</p>
+<p><b>Fidelity rule of thumb:</b> hold the delivered reinforcement ratio near <b>10:1</b> in favor of appropriate behavior and predicted problem behavior stays near 10% (Kronfli, Lloveras, &amp; Vollmer, 2021). Errors are survivable while the ratio stays lopsided.</p>
+<p><b>Before concluding a learner is "insensitive":</b> ask whether the contingencies are discriminable (Madden &amp; Perone, 1999).</p>
+<p><b>Credential anchors:</b> BCBA® B.23 (interpret response allocation) · BCBA® G.2 and RBT® D.3 (differential reinforcement, with/without extinction).</p>
+<footer>From <i>The Matching Game</i>, an interactive companion to Reed &amp; Kaplan (2011). Print or save as PDF.</footer>
+</body></html>`;
+  window.open(URL.createObjectURL(new Blob([html], {type:"text/html"})));
+});
+
+/* ============================== CH 7: CSV ============================== */
+$("#csvBtn").addEventListener("click", () => {
+  let csv = "dataset,alternative,responses,reinforcers\n";
+  store.rounds.forEach(rd=>{
+    csv += `"${rd.name}",Behavior 1,${rd.b[0]},${rd.r[0]}\n"${rd.name}",Behavior 2,${rd.b[1]},${rd.r[1]}\n`;
+  });
+  csv += "\ncondition_points,source,log_R_ratio,log_B_ratio\n";
+  store.conditions.forEach(c=>{ csv += `"${c.label}",${c.src},${c.x.toFixed(4)},${c.y.toFixed(4)}\n`; });
+  csv += "\nevent_log_round,event_time_ms,side(0=blue),reinforced\n";
+  store.rounds.forEach((rd,i)=>rd.events.forEach(ev=>{ csv += `${i+1},${ev.t},${ev.side},${ev.reinforced}\n`; }));
+  csv += "\nmastery_summary,item,attempts,first_attempt_correct,final_correct\n";
+  const byItem = {};
+  store.responses.filter(r=>r.correct!=null).forEach(r=>{ (byItem[r.item] = byItem[r.item] || []).push(r.correct?1:0); });
+  Object.entries(byItem).forEach(([item, arr])=>{ csv += `mastery,"${item}",${arr.length},${arr[0]},${arr[arr.length-1]}\n`; });
+  csv += "\nresponse_log,seq,time_s,item,response,correct(blank=prediction)\n";
+  store.responses.forEach((r,i)=>{ csv += `response,${i+1},${r.t},"${r.item}","${r.response.replace(/"/g,'""')}",${r.correct==null?"":(r.correct?1:0)}\n`; });
+  csv += "\nlearning_evidence,key,value\n";
+  Object.entries(store.learn.mcFirst).forEach(([k,v])=>{ csv += `practice_first_attempt,${k},${v?1:0}\n`; });
+  Object.entries(store.learn.taFirst).forEach(([k,v])=>{ csv += `final_check_first_attempt,${k},${v?1:0}\n`; });
+  csv += `predictions_matched,matched,${store.learn.predHits}\n`;
+  csv += `predictions_matched,total,${store.learn.predTotal}\n`;
+  csv += `challenges_completed,total,${store.learn.challenges}\n`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  a.download = "matching-game-data.csv";
+  a.click();
+});
+
+/* ============================== CH S: case files ============================== */
+/* multi-line log-log plot: lines = [{s, b, color, w, dash, label}] */
+function renderLines(el, lines, opts={}){
+  const W=640, H=430, m={l:70,r:24,t:16,b:64}, D=opts.D||1.25;
+  const sx = scaleFactory(-D,D,m.l,W-m.r), sy = scaleFactory(-D,D,H-m.b,m.t);
+  const named = lines.filter(L=>L.label);
+  let s = svgOpen(W,H, "Log-log matching plot. " + (named.length ? named.map(L=>`${L.label}: slope ${fmt(L.s)}, intercept ${fmt(L.b)}`).join("; ") : "Fitted lines against the strict-matching diagonal.") + ".");
+  [-1,-.5,0,.5,1].forEach(v=>{
+    s += `<line x1="${sx(v)}" y1="${m.t}" x2="${sx(v)}" y2="${H-m.b}" stroke="var(--grid)"/>`;
+    s += `<line x1="${m.l}" y1="${sy(v)}" x2="${W-m.r}" y2="${sy(v)}" stroke="var(--grid)"/>`;
+    s += `<text class="tick-label" x="${sx(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`;
+    s += `<text class="tick-label" x="${m.l-8}" y="${sy(v)+4}" text-anchor="end">${v}</text>`;
+  });
+  s += `<line x1="${sx(-D)}" y1="${sy(-D)}" x2="${sx(D)}" y2="${sy(D)}" stroke="var(--axis)" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+  s += `<text class="plain-label" transform="rotate(-38 ${sx(.92)} ${sy(.78)})" x="${sx(.92)}" y="${sy(.78)}" text-anchor="middle">strict matching</text>`;
+  const labels = [];
+  lines.forEach(L=>{
+    const seg = [];
+    for(let x=-D; x<=D+1e-9; x+=0.05){ const y=L.b+L.s*x; if(y>=-D&&y<=D) seg.push([sx(x),sy(y),x,y]); }
+    if(seg.length>1){
+      s += `<polyline points="${seg.map(p=>p[0]+","+p[1]).join(" ")}" fill="none" stroke="${L.color}" stroke-width="${L.w||2.5}" ${L.dash?`stroke-dasharray="${L.dash}"`:""}/>`;
+      if(L.label){ const last = seg[seg.length-1]; labels.push({x:last[0], y:last[1], text:L.label, color:L.color}); }
+    }
+  });
+  // nudge overlapping right-edge labels apart
+  labels.sort((a,b)=>a.y-b.y);
+  for(let i=1;i<labels.length;i++) if(labels[i].y - labels[i-1].y < 16) labels[i].y = labels[i-1].y + 16;
+  labels.forEach(L=>{ s += `<text class="direct-label" x="${Math.min(L.x-4, W-m.r-4)}" y="${L.y-8}" text-anchor="end" style="fill:${L.color}">${L.text}</text>`; });
+  s += `<text class="axis-label" x="${(m.l+W-m.r)/2}" y="${H-14}" text-anchor="middle">${opts.xlab||"log (R₁/R₂)"}</text>`;
+  s += `<text class="axis-label" transform="rotate(-90 18 ${(m.t+H-m.b)/2})" x="18" y="${(m.t+H-m.b)/2}" text-anchor="middle">${opts.ylab||"log (B₁/B₂)"}</text>`;
+  if(opts.extra) s += opts.extra(sx, sy);
+  s += `</svg>`;
+  el.innerHTML = s;
+}
+
+/* --- Case 1: Reed & Martens (2008), published fits (Figs. 2 & 5) --- */
+const RM = {
+  Gina: { e1:{s:0.91, b:-0.05, vac:99.2}, e2:{s:1.06, b:0.24, vac:93.6},
+    note:`<b>The textbook case.</b> Gina's sensitivity barely moved (0.91 → 1.06) but her bias jumped from ≈0 to <b>+0.24</b>—at equal reinforcement she now completes about 10<sup>0.24</sup> ≈ 1.7× as many easy-blue problems as difficult-orange ones. The reinforcement schedules didn't change; the <i>cost of responding</i> did, and log b is where that cost shows up.` },
+  Andy: { e1:{s:0.25, b:-0.03, vac:92.1}, e2:{s:1.08, b:0.21, vac:97.3},
+    note:`<b>The wrinkle.</b> In Experiment 1 Andy switched workstations after nearly every problem—his s of 0.25 read as indifference to the schedules. Make one stack difficult and his sensitivity leapt to <b>1.08</b> alongside a +0.21 bias. When the alternatives became <i>discriminable</i>, sensitivity appeared—the same effect you ran in Chapter 5, this time in a third-grader.` },
+  Nate: { e1:{s:1.12, b:-0.12, vac:90.2}, e2:{s:0.80, b:0.70, vac:99.1},
+    note:`<b>The extreme case.</b> Nate stayed sensitive (1.12 → 0.80, still in the typical human range) but acquired a bias of <b>+0.70</b>—at equal reinforcement he'd complete 10<sup>0.70</sup> ≈ <b>5×</b> more easy problems than difficult ones. If you programmed "equal reinforcement" for this student and wondered why responding wasn't equal, the bias parameter is your answer.` },
+};
+function renderRmCase(name){
+  $$("#rmTabs button").forEach(b=>b.classList.toggle("sel", b.dataset.p===name));
+  const d = RM[name];
+  renderLines($("#rmPlot"), [
+    {s:d.e1.s, b:d.e1.b, color:"var(--muted)", w:2, label:"Exp 1: equal"},
+    {s:d.e2.s, b:d.e2.b, color:"var(--s1)", w:3, label:"Exp 2: orange difficult"},
+  ], {xlab:"log (R_blue / R_orange)—tokens", ylab:"log (B_blue / B_orange)—problems correct"});
+  const dS = Math.abs(d.e2.s-d.e1.s), dB = Math.abs(d.e2.b-d.e1.b);
+  const sMoved = dS >= 0.25, bMoved = dB >= 0.15;
+  $("#rmParams").innerHTML = `<table class="pmove">
+    <tr><th>parameter</th><th>Exp 1 (equal)</th><th></th><th>Exp 2 (unequal)</th><th>what moved?</th></tr>
+    <tr class="${sMoved?"moved":""}"><td>sensitivity s</td><td>${fmt(d.e1.s)}</td><td>→</td><td>${fmt(d.e2.s)}</td><td>${sMoved?"moved":"≈ steady"}</td></tr>
+    <tr class="${bMoved?"moved":""}"><td>bias log b</td><td>${fmt(d.e1.b)}</td><td>→</td><td>${fmt(d.e2.b)}</td><td>${bMoved?"moved toward easy blue":"≈ steady"}</td></tr>
+    <tr><td>VAC (variance accounted for—like R²)</td><td>${d.e1.vac}%</td><td>→</td><td>${d.e2.vac}%</td><td>fit stays strong</td></tr>
+  </table>`;
+  $("#rmNote").innerHTML = d.note;
+}
+
+/* --- Case 2: Critchfield, Meeks, & Stilling (2014), Fig. 2 (values read from graphs) --- */
+const CMS = [
+  {key:"ds", group:"Down × yards needed", label:"1st/2nd down · short (1–4 yd)", s:0.33, b:-0.28,
+   note:`Short yardage on an early down: rushing almost always covers it with little turnover risk. Teams call 10<sup>0.28</sup> ≈ 1.9× more rushes than the yardage payoffs alone predict: a <b>rushing bias</b>, right where football wisdom says it should be. The equation gives it a size.`},
+  {key:"dl", group:"Down × yards needed", label:"1st/2nd down · long (≥7 yd)", s:0.27, b:-0.04,
+   note:`Early down but long yardage: the rushing bias evaporates (log b ≈ −0.04). Down and distance combine <i>additively</i> to set the height of the line—the slope stays put.`},
+  {key:"ts", group:"Down × yards needed", label:"3rd down · short", s:0.29, b:0.03,
+   note:`Third-and-short: essentially unbiased play calling (log b ≈ +0.03). The payoff-tracking slope is the same ~0.3 it is everywhere else.`},
+  {key:"tl", group:"Down × yards needed", label:"3rd down · long", s:0.38, b:0.42,
+   note:`Third-and-long: the biggest bias in the dataset—10<sup>0.42</sup> ≈ 2.6× more passes than yardage payoffs predict. When only a big gain will do, teams accept passing's risk. Bias tracked relative turnover risk closely across situations (r = −.81, a strong negative relationship)—risk behaves like <i>punishment</i>, and it lands in log b.`},
+  {key:"w1", group:"Score × time remaining", label:"winning · 1st half", s:0.31, b:-0.02,
+   note:`Winning early: play calling is nearly unbiased. Hold that against the second half…`},
+  {key:"w2", group:"Score × time remaining", label:"winning · 2nd half", s:0.30, b:-0.23,
+   note:`Winning late: a <b>rushing bias</b> (log b = −0.23) appears—running the clock is reinforcement the yards-gained measure doesn't capture. When behavior deviates from your measured reinforcer, bias is the equation telling you <i>another reinforcer is operating</i>.`},
+  {key:"l1", group:"Score × time remaining", label:"losing · 1st half", s:0.31, b:0.03,
+   note:`Losing early: near-zero bias; teams still mostly track yardage payoffs.`},
+  {key:"l2", group:"Score × time remaining", label:"losing · 2nd half", s:0.53, b:0.06,
+   note:`Losing late: a small but significant shift toward passing versus the first half. Milder than football folklore predicts—the fitted parameter is more precise than the conventional wisdom.`},
+];
+let cmsSel = "tl";
+function renderCmsChips(){
+  let html = "", lastGroup = "";
+  CMS.forEach(c=>{
+    if(c.group!==lastGroup){ if(lastGroup) html += `</div>`; html += `<div class="grouplabel">${c.group}</div><div class="chips">`; lastGroup = c.group; }
+    html += `<button data-cms="${c.key}" class="${c.key===cmsSel?"sel":""}">${c.label}</button>`;
+  });
+  html += `</div>`;
+  $("#cmsChips").innerHTML = html;
+  $$("#cmsChips [data-cms]").forEach(b=>b.addEventListener("click", ()=>{ cmsSel = b.dataset.cms; renderCmsCase(); }));
+}
+function renderCmsLadder(){
+  const W=640, H=320, x0=250, x1=W-36, rh=26;
+  const sx = scaleFactory(-0.4,0.55,x0,x1);
+  let s = svgOpen(W,H, "Bias ladder by game situation: " + CMS.map(c=>`${c.label}: log b ${fmt(c.b)}`).join("; ") + ". Sensitivity stayed near 0.3 throughout.");
+  s += `<line x1="${sx(0)}" y1="20" x2="${sx(0)}" y2="${H-52}" stroke="var(--axis)" stroke-width="1.5"/>`;
+  s += `<text class="plain-label" x="${sx(0)-8}" y="16" text-anchor="end">← rushing bias</text>`;
+  s += `<text class="plain-label" x="${sx(0)+8}" y="16">passing bias →</text>`;
+  [-0.25,0.25,0.5].forEach(v=>{
+    s += `<line x1="${sx(v)}" y1="20" x2="${sx(v)}" y2="${H-52}" stroke="var(--grid)"/>`;
+  });
+  [-0.25,0,0.25,0.5].forEach(v=>{ s += `<text class="tick-label" x="${sx(v)}" y="${H-38}" text-anchor="middle">${v}</text>`; });
+  let y = 34, lastGroup = "";
+  CMS.forEach(c=>{
+    if(c.group!==lastGroup){ s += `<text class="plain-label" x="12" y="${y+4}" style="font-weight:600">${c.group}</text>`; y += 22; lastGroup = c.group; }
+    const sel = c.key===cmsSel;
+    s += `<text class="tick-label" x="${x0-10}" y="${y+4}" text-anchor="end" ${sel?'style="fill:var(--ink);font-weight:700"':''}>${c.label}</text>`;
+    s += `<line x1="${sx(0)}" y1="${y}" x2="${sx(c.b)}" y2="${y}" stroke="var(--grid)" stroke-width="1.5"/>`;
+    const col = c.b < -0.01 ? "var(--s2)" : (c.b > 0.01 ? "var(--s1)" : "var(--muted)");
+    s += `<circle cx="${sx(c.b)}" cy="${y}" r="${sel?8:6}" fill="${col}" ${sel?'stroke="var(--ink)" stroke-width="2.5"':'stroke="var(--surface)" stroke-width="2"'}><title>${c.label}: log b = ${fmt(c.b)}, a = ${fmt(c.s)}</title></circle>`;
+    y += rh;
+  });
+  s += `<text class="axis-label" x="${W/2}" y="${H-14}" text-anchor="middle">fitted bias (log b) by situation—sensitivity stayed ≈ 0.3 throughout (n.s.)</text>`;
+  s += `</svg>`;
+  $("#cmsLadder").innerHTML = s;
+}
+function renderCmsCase(){
+  $$("#cmsChips [data-cms]").forEach(b=>b.classList.toggle("sel", b.dataset.cms===cmsSel));
+  const sel = CMS.find(c=>c.key===cmsSel);
+  const lines = CMS.filter(c=>c.key!==cmsSel).map(c=>({s:c.s, b:c.b, color:"var(--grid)", w:1.5}));
+  lines.push({s:sel.s, b:sel.b, color:"var(--s1)", w:3.5, label:sel.label});
+  renderLines($("#cmsPlot"), lines, {xlab:"log (Yards_pass / Yards_rush)", ylab:"log (Plays_pass / Plays_rush)",
+    extra: (sx,sy)=>{
+      const D = 1.25, big = Math.abs(sel.b) >= 0.10, bc = big ? (sel.b < 0 ? "var(--s2)" : "var(--s1)") : "var(--muted)";
+      // zero-bias twin (same slope, log b = 0) + shaded gap: the gap IS the bias
+      let e = `<polygon points="${sx(-D)},${sy(sel.s*-D)} ${sx(D)},${sy(sel.s*D)} ${sx(D)},${sy(sel.s*D+sel.b)} ${sx(-D)},${sy(sel.s*-D+sel.b)}" fill="${bc}" opacity="0.13"/>`;
+      e += `<line x1="${sx(-D)}" y1="${sy(sel.s*-D)}" x2="${sx(D)}" y2="${sy(sel.s*D)}" stroke="${bc}" stroke-width="2" stroke-dasharray="7 5" opacity="0.85"/>`;
+      e += `<text class="direct-label" x="${sx(D)-4}" y="${sy(sel.s*D)+(sel.b>=0?16:-8)}" text-anchor="end" style="fill:${bc}">same slope, zero bias</text>`;
+      if(big){
+        e += `<defs><marker id="cmsArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${bc}"/></marker></defs>`;
+        e += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(0)}" y2="${sy(sel.b)+(sel.b>0?3:-3)}" stroke="${bc}" stroke-width="3.5" marker-end="url(#cmsArr)"/>`;
+        e += `<text class="direct-label" x="${sx(0)+12}" y="${(sy(0)+sy(sel.b))/2+4}" style="fill:${bc};font-weight:700;paint-order:stroke;stroke:var(--surface);stroke-width:4px">bias: log b = ${fmt(sel.b)} → ${fmt(Math.pow(10,Math.abs(sel.b)),1)}× toward ${sel.b>0?"passing":"rushing"}</text>`;
+      } else {
+        e += `<text class="direct-label" x="${sx(0)+12}" y="${sy(sel.b)-12}" style="fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px">log b = ${fmt(sel.b)}—essentially no bias</text>`;
+      }
+      return e;
+    }});
+  renderCmsLadder();
+  $("#cmsNote").innerHTML = `<span class="readout"><b>${sel.label}:</b> a = ${fmt(sel.s)}, log b = ${fmt(sel.b)}.</span> ${sel.note}`;
+}
+/* --- Case 3: Kronfli, Lloveras, & Vollmer (2021) --- */
+const KRON_FIT = {s:0.92, b:-0.04};   // pooled fit, Fig. 3 top (R² = .83)
+const KRON_DYADS = [                   // pre/post points read (approximately) from Fig. 3
+  {name:"Regis", pre:[0.15, 0.55],  post:[-1.15, -1.15]},
+  {name:"Liam",  pre:[-0.45, -0.05], post:[-0.55, -0.35]},
+  {name:"Ezra",  pre:[0.55, 0.35],  post:[0.10, -0.25]},
+  {name:"Oscar", pre:[1.00, 0.85],  post:[0.35, -0.20]},
+];
+function kronAxes(W,H,m,D,sx,sy,xlab,ylab){
+  let s = "";
+  [-1,-.5,0,.5,1].forEach(v=>{
+    s += `<line x1="${sx(v)}" y1="${m.t}" x2="${sx(v)}" y2="${H-m.b}" stroke="var(--grid)"/>`;
+    s += `<line x1="${m.l}" y1="${sy(v)}" x2="${W-m.r}" y2="${sy(v)}" stroke="var(--grid)"/>`;
+    s += `<text class="tick-label" x="${sx(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`;
+    s += `<text class="tick-label" x="${m.l-8}" y="${sy(v)+4}" text-anchor="end">${v}</text>`;
+  });
+  s += `<text class="plain-label" x="${sx(-1)}" y="${H-m.b+34}" text-anchor="middle">appropriate earns more</text>`;
+  s += `<text class="plain-label" x="${sx(1)}" y="${H-m.b+34}" text-anchor="middle">problem earns more</text>`;
+  // quadrant crosshairs + captions (Kronfli et al., Fig. 1)
+  s += `<line x1="${sx(0)}" y1="${m.t}" x2="${sx(0)}" y2="${H-m.b}" stroke="var(--axis)" stroke-dasharray="3 4"/>`;
+  s += `<line x1="${m.l}" y1="${sy(0)}" x2="${W-m.r}" y2="${sy(0)}" stroke="var(--axis)" stroke-dasharray="3 4"/>`;
+  s += `<text class="plain-label" x="${W-m.r-6}" y="${m.t+14}" text-anchor="end">Quadrant I—problem behavior winning</text>`;
+  s += `<text class="plain-label" x="${m.l+26}" y="${H-m.b-44}">Quadrant III—appropriate behavior winning</text>`;
+  // pooled fitted line
+  const seg = [];
+  for(let x=-D; x<=D+1e-9; x+=0.05){ const y=KRON_FIT.b+KRON_FIT.s*x; if(y>=-D&&y<=D) seg.push([sx(x),sy(y)]); }
+  s += `<polyline points="${seg.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  s += `<text class="axis-label" x="${(m.l+W-m.r)/2}" y="${H-14}" text-anchor="middle">${xlab}</text>`;
+  s += `<text class="axis-label" transform="rotate(-90 18 ${(m.t+H-m.b)/2})" x="18" y="${(m.t+H-m.b)/2}" text-anchor="middle">${ylab}</text>`;
+  return s;
+}
+function renderKronPlot(){
+  const W=640, H=470, m={l:70,r:22,t:18,b:70}, D=1.25;
+  const sx = scaleFactory(-D,D,m.l,W-m.r), sy = scaleFactory(-D,D,H-m.b,m.t);
+  let s = svgOpen(W,H, "Four parent-child dyads plotted before and after parent training: every pair of points moves down along the pooled matching line, out of Quadrant 1 (problem behavior winning) toward Quadrant 3 (appropriate behavior winning).");
+  s += `<defs><marker id="kArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)"/></marker></defs>`;
+  s += kronAxes(W,H,m,D,sx,sy,"log (Reinforced problem / Reinforced appropriate)","log (Problem / Appropriate behavior)");
+  KRON_DYADS.forEach(d=>{
+    s += `<line x1="${sx(d.pre[0])}" y1="${sy(d.pre[1])}" x2="${sx(d.post[0])}" y2="${sy(d.post[1])}" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#kArr)"/>`;
+  });
+  KRON_DYADS.forEach(d=>{
+    s += `<circle cx="${sx(d.pre[0])}" cy="${sy(d.pre[1])}" r="7" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"><title>${d.name}, before parent training</title></circle>`;
+    s += `<circle cx="${sx(d.post[0])}" cy="${sy(d.post[1])}" r="7" fill="var(--s1)" stroke="var(--surface)" stroke-width="2"><title>${d.name}, after parent training</title></circle>`;
+    s += `<text class="direct-label" x="${sx(d.pre[0])+11}" y="${sy(d.pre[1])+4}">${d.name}</text>`;
+  });
+  s += `<circle cx="${m.l+14}" cy="${m.t+32}" r="7" fill="var(--s2)"/><text class="direct-label" x="${m.l+26}" y="${m.t+36}">before training</text>`;
+  s += `<circle cx="${m.l+150}" cy="${m.t+32}" r="7" fill="var(--s1)"/><text class="direct-label" x="${m.l+162}" y="${m.t+36}">after training</text>`;
+  s += `</svg>`;
+  $("#kronPlot").innerHTML = s;
+}
+/* fidelity sandbox: operating point on Kronfli's pooled function */
+function renderFdMeter(pApp){
+  const W=640, H=104, x0=24, x1=W-24, bh=38, y=34;
+  const sx = scaleFactory(0,1,x0,x1);
+  let s = svgOpen(W,H, `Predicted allocation: ${pct(pApp)} appropriate versus ${pct(1-pApp)} problem behavior; goal 90 percent appropriate.`);
+  s += `<text class="plain-label" x="${x0}" y="20">predicted allocation—<tspan style="fill:var(--s1);font-weight:700">appropriate</tspan> vs <tspan style="fill:var(--s2);font-weight:700">problem</tspan></text>`;
+  s += `<rect x="${x0}" y="${y}" width="${Math.max(2,sx(pApp)-x0)}" height="${bh}" rx="5" fill="var(--s1)"/>`;
+  s += `<rect x="${sx(pApp)+2}" y="${y}" width="${Math.max(2,x1-sx(pApp)-2)}" height="${bh}" rx="5" fill="var(--s2)"/>`;
+  s += `<line x1="${sx(0.9)}" y1="${y-7}" x2="${sx(0.9)}" y2="${y+bh+7}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  s += `<text class="plain-label" x="${sx(0.9)}" y="${y+bh+20}" text-anchor="middle">90% goal</text>`;
+  const inBar = pApp > 0.14;
+  s += `<text class="direct-label" x="${inBar?sx(pApp)-10:sx(pApp)+46}" y="${y+bh/2+5}" text-anchor="${inBar?"end":"start"}" style="fill:${inBar?"#fff":"var(--ink)"}">${pct(pApp)}</text>`;
+  s += `</svg>`;
+  $("#fdMeter").innerHTML = s;
+}
+function fdUpdate(){
+  const o = +$("#fdOm").value, c = +$("#fdCom").value;
+  $("#fdOmOut").textContent = o + "%"; $("#fdComOut").textContent = c + "%";
+  const Ra = Math.max(0.1, 40 * (1 - o/100));
+  const Rp = Math.max(0.1, 20 * (c/100));
+  const x = log10(Rp/Ra);
+  const yv = KRON_FIT.b + KRON_FIT.s*x;
+  const r = Math.pow(10, yv);
+  const pProb = r/(1+r), pApp = 1 - pProb;
+  // plot with operating dot
+  const W=640, H=440, m={l:70,r:22,t:18,b:70}, D=1.25;
+  const sx = scaleFactory(-D,D,m.l,W-m.r), sy = scaleFactory(-D,D,H-m.b,m.t);
+  const cx = Math.max(-D, Math.min(D, x)), cy = Math.max(-D, Math.min(D, yv));
+  let s = svgOpen(W,H, `Operating point on the pooled matching line at delivered log ratio ${fmt(x)}; predicted problem behavior ${pct(pProb)}.`);
+  s += kronAxes(W,H,m,D,sx,sy,"log (R_problem / R_appropriate)—delivered","log (B_problem / B_appropriate)—predicted");
+  s += `<circle cx="${sx(cx)}" cy="${sy(cy)}" r="10" fill="var(--s1)" stroke="var(--ink)" stroke-width="2.5"><title>your program: log R ratio ${fmt(x)}</title></circle>`;
+  s += `<text class="direct-label" x="${sx(cx)+14}" y="${sy(cy)+4}">your program</text>`;
+  s += `</svg>`;
+  $("#fdPlot").innerHTML = s;
+  renderFdMeter(pApp);
+  const ratioTxt = Rp>0.1 ? `${fmt(Ra/Rp,1)}:1` : "—";
+  let moveTxt = "";
+  if(fdUpdate.prevX != null && Math.abs(x - fdUpdate.prevX) > 0.02){
+    moveTxt = x > fdUpdate.prevX
+      ? " The point moved <b>right</b>—problem behavior now earns a larger share of the attention—and predicted behavior climbed with it."
+      : " The point moved <b>left</b>—problem behavior's share of the attention shrank—and predicted behavior fell with it.";
+  }
+  fdUpdate.prevX = x;
+  $("#fdReadout").innerHTML = `Delivered per hour—appropriate: <b style="color:var(--s1)">${fmt(Ra,1)}</b>; problem: <b style="color:var(--s2)">${fmt(Rp,1)}</b>. Delivered ratio <b>${ratioTxt}</b> in favor of appropriate → predicted problem behavior <b>${pct(pProb)}</b>.${moveTxt}`;
+  const win = pProb <= 0.10 && o >= 20 && c >= 5;
+  const el = $("#chal7");
+  if(win && !el.classList.contains("done")){
+    el.classList.add("done");
+    $(".status", el).innerHTML = ` <span class="badge-done">✓ ${o}% omissions, ${c}% commissions—still ${pct(pProb)} problem</span>`;
+    logResp("challenge_fidelity_budget", `${o}% omissions, ${c}% commissions → ${pct(pProb)} problem`, true);
+    $("#fdPunch").hidden = false;
+    $("#contS2").disabled = false;
+    store.learn.challenges++;
+    updateEvidence();
+  }
+  if(!fdUpdate.hist) fdUpdate.hist = [];
+  const el8 = $("#chal8");
+  if(!el8.classList.contains("done")){
+    for(const p of fdUpdate.hist){
+      if(Math.abs(p.x - x) <= 0.04 && Math.abs(p.o - o) >= 15 && Math.abs(p.c - c) >= 5){
+        el8.classList.add("done");
+        $(".status", el8).innerHTML = ` <span class="badge-done">✓ same coordinates, different errors</span>`;
+        $("#fdTwoRoads").hidden = false;
+        logResp("challenge_two_roads", `o=${o}%, c=${c}% matched a prior x`, true);
+        store.learn.challenges++;
+        announce("Two roads challenge complete. " + $("#fdTwoRoads").textContent);
+        break;
+      }
+    }
+  }
+  fdUpdate.hist.push({o, c, x});
+}
+$("#fdOm").addEventListener("input", fdUpdate);
+$("#fdCom").addEventListener("input", fdUpdate);
+
+function readDemoUpdate(){
+  const x = +$("#readX").value;
+  const r = Math.pow(10, x);
+  const ratio = r >= 1 ? r : 1/r, side = r >= 1 ? "Behavior 1" : "Behavior 2";
+  $("#readXOut").textContent = Math.abs(x) < 0.03 ? "even" : `${fmt(ratio,1)}:1 ${r>=1?"B1":"B2"}`;
+  renderLogLog($("#readPlot"), [{x, y:x, src:"you", label:"one condition"}], {slope:1, intercept:0, r2:1},
+    {slopeLabel:"perfect matching (slope = 1)"});
+  $("#readCap").innerHTML = Math.abs(x) < 0.03
+    ? `Smiles are even, so a matching organism responds evenly: the dot sits at the center.`
+    : `Smiles now favor <b>${side}</b> about <b>${fmt(ratio,1)}:1</b>, so the dot sits ${r>=1?"right of":"left of"} center. A matching organism shifts its behavior by the same amount, so the dot climbs ${r>=1?"up":"down"} with it: more relative reinforcement, more relative behavior.`;
+}
+$("#readX").addEventListener("input", readDemoUpdate);
+document.getElementById("ch5").addEventListener("chapter-open", () => {
+  if($("#rmTabs").childElementCount) return;
+  $("#rmTabs").innerHTML = Object.keys(RM).map((n,i)=>`<button data-p="${n}" role="tab">${n}</button>`).join("");
+  $$("#rmTabs button").forEach(b=>b.addEventListener("click", ()=>renderRmCase(b.dataset.p)));
+  renderRmCase("Gina");
+});
+wireCheck("mcKron", "mcKronfb", "pos",
+  `Right: pre and post sit on the <b>same line</b>—same slope, same height—but every family slid down it. The delivered reinforcement ratio changed, and position followed.`,
+  v => v==="s" ? "Compare the tilt: pre and post points share one fitted line. The slope didn't move."
+     : v==="b" ? "Same height too—the pooled line fits both observations. The points moved ALONG it."
+     : "Too lawful for noise: one function carries an R² of .83 across all eight points.",
+  ()=>{ $("#kronPooled").hidden = false; $("#contS1").disabled = false; }, "kron_param");
+function renderPanelSchema(el){
+  if(!el) return;
+  const W=640, H=170, pw=200, gap=10;
+  const panel = (ox, draw, cap) => {
+    let t = `<rect x="${ox}" y="8" width="${pw}" height="120" fill="none" stroke="var(--grid)" rx="4"/>` + draw(ox);
+    t += `<text class="plain-label" x="${ox+pw/2}" y="148" text-anchor="middle">${cap}</text>`;
+    return t;
+  };
+  const line = (ox, x1,y1,x2,y2, col, dash) => `<line x1="${ox+x1}" y1="${y1}" x2="${ox+x2}" y2="${y2}" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':''}/>`;
+  let s = svgOpen(W,H, "Three-panel schema: payoffs move position along the line; discriminability tilts the slope; effort and context lift the height.");
+  s += panel(6, ox => line(ox,20,108,180,28,"var(--ink)") +
+    `<circle cx="${ox+140}" cy="48" r="7" fill="var(--s2)"/><circle cx="${ox+60}" cy="88" r="7" fill="var(--s1)"/>` +
+    `<text class="plain-label" x="${ox+100}" y="24">payoffs → position</text>`, "points slide ALONG the line (Ch. 6)");
+  s += panel(6+pw+gap, ox => line(ox,20,108,180,28,"var(--s1)") + line(ox,20,78,180,58,"var(--muted)",true) +
+    `<text class="plain-label" x="${ox+100}" y="24">discriminability → slope</text>`, "the line TILTS (Ch. 5)");
+  s += panel(6+2*(pw+gap), ox => line(ox,20,108,180,28,"var(--muted)",true) + line(ox,20,88,180,8,"var(--s1)") +
+    `<text class="plain-label" x="${ox+100}" y="24">effort/context → height</text>`, "the line LIFTS (Ch. 4, extra credit)");
+  s += `</svg>`;
+  el.innerHTML = s;
+}
+document.getElementById("chS").addEventListener("chapter-open", () => {
+  renderPanelSchema($("#schemaFig"));
+  if($("#cmsChips").childElementCount) return;
+  renderCmsChips();
+  renderCmsCase();
+  renderKronPlot();
+  fdUpdate();
+});
+
+/* ============================== reviewer mode (stacked view) ============================== */
+if(REVIEWER){
+  ch2s.x = ch2s.y = ch2s.clicked = true;
+  store.pred = {r2:"follow", flip:"b1", fit:"under", c5:"2", stage:"hurt"};
+  $$("section.chapter").forEach(s=>initChapter(s));
+  $$("button.continue").forEach(b=>b.disabled=false);
+  ["flip1","flip2"].forEach(id=>document.getElementById(id).classList.add("flipped"));
+  $$(".flips").forEach(f=>f.classList.remove("locked"));
+  $$(".challenge.locked").forEach(c=>{ c.classList.remove("locked"); $(".status", c).innerHTML = ""; });
+  $("#revealAfter").hidden = false;
+  $("#twinWrap").hidden = false;
+  $("#fitBtn").disabled = false;
+  if(game2) $("#game2 .startbtn").disabled = false;
+  $$("#ch5 [data-cond]").forEach(b=>b.disabled=false);
+  $("#ch5q").hidden = false;
+  $("#ch5app").hidden = false;
+  $("#ch5punch").hidden = false;
+  $("#kronPooled").hidden = false;
+  ch6stage = 2;
+  $("#mcQ2").hidden = false;
+  $("#mcPunch").hidden = false;
+  $("#ch6adv").hidden = false;
+  $("#chal6").hidden = false;
+  $("#ch6stageRow").hidden = true;
+  $("#predStageBox").hidden = false;
+  ch6Update();
+  qmDone = 4; qmStep = 4; qmRender(); qmAsk();
+  updateEvidence();
+}
+</script>
+</body>
+</html>

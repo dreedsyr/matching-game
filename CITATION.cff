@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use or cite this interactive tutorial, please cite it as below. A written summary (version of record) is under review at Behavior Analysis in Practice; this file will be updated with the article citation when available."
+type: software
+title: "The Matching Game: A playable introduction to the generalized matching law"
+authors:
+  - family-names: "Reed"
+    given-names: "Derek D."
+    affiliation: "Institutes for Behavior Resources, Inc."
+    # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"  # TODO: uncomment and fill before first release
+version: 0.9.0
+date-released: 2026-12-10
+license: CC-BY-NC-ND-4.0
+repository-code: "https://github.com/dreedsyr/matching-game"
+url: "https://dreedsyr.github.io/matching-game/"
+# doi: 10.5281/zenodo.XXXXXXX  # TODO: concept DOI after first Zenodo-archived release
+keywords:
+  - generalized matching law
+  - matching law
+  - quantitative models
+  - behavior analysis
+  - interactive tutorial
+  - translation
+  - treatment integrity
+abstract: "An interactive, single-file tutorial teaching the generalized matching law to behavior analysts, prepared for the Behavior Analysis in Practice special collection 'Beyond the Static Article.' Readers generate their own concurrent-schedule data, fit the generalized matching equation to their own behavior, apply the model to published clinical and naturalistic datasets, and leave with an exportable record of first-attempt mastery. Collects no data; runs entirely in the browser."
